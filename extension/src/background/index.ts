@@ -1,0 +1,181 @@
+import { executeAccountScan } from '../lib/account-scan';
+import { markChainStart, runDeepDiagnose } from '../lib/deep-diagnose';
+import { executeInspect } from '../lib/inspect';
+import { runPageSpeed } from '../lib/pagespeed';
+import { traceRedirectsViaWebRequest } from '../lib/redirect-trace';
+import { cancelScan, executeScan } from '../lib/scan-engine';
+import { storageSet } from '../lib/storage';
+import { runTicketGeneration } from '../lib/ticket-generate';
+import type { RedirectTrace } from '../types';
+
+// Deep Diagnose yang sedang berjalan — duplikat start untuk domain sama diabaikan
+const diagnosing = new Set<string>();
+const pagespeedRunning = new Set<string>(); // domain:strategy
+
+// MV3 membunuh service worker yang "idle" — menunggu jawaban AI yang lama
+// terhitung idle → run tergantung 'running' selamanya (bug stuck 10+ menit).
+// Panggilan API extension tiap 20 dtk me-reset idle timer selama ada run aktif.
+let keepaliveTimer: ReturnType<typeof setInterval> | null = null;
+function syncKeepalive() {
+  const active = diagnosing.size > 0 || pagespeedRunning.size > 0;
+  if (active && keepaliveTimer === null) {
+    keepaliveTimer = setInterval(() => void chrome.runtime.getPlatformInfo(), 20_000);
+  } else if (!active && keepaliveTimer !== null) {
+    clearInterval(keepaliveTimer);
+    keepaliveTimer = null;
+  }
+}
+
+interface Message {
+  type?: string;
+  url?: string;
+  sessionId?: string;
+  domain?: string;
+  tabId?: number;
+  reload?: boolean;
+  strategy?: 'mobile' | 'desktop';
+  openNewTab?: boolean;
+  transcript?: string;
+  tones?: string[];
+  template?: 'v1' | 'v2';
+}
+
+chrome.runtime.onMessage.addListener(
+  (
+    message: Message,
+    _sender,
+    sendResponse: (r: RedirectTrace | { ok: boolean; error?: string } | { active: boolean }) => void,
+  ) => {
+    if (message?.type === 'start-pagespeed-scan' && typeof message.domain === 'string' && typeof message.strategy === 'string') {
+      void executePageSpeedScanRef(message.domain, message.strategy);
+      sendResponse({ ok: true });
+      return false;
+    }
+    if (message?.type === 'start-scan' && typeof message.sessionId === 'string' && typeof message.domain === 'string') {
+      void executeScan(message.sessionId, message.domain);
+      sendResponse({ ok: true });
+      return false;
+    }
+    if (message?.type === 'start-account-scan') {
+      void executeAccountScan(undefined, message.domain);
+      sendResponse({ ok: true });
+      return false;
+    }
+    if (message?.type === 'start-deep-diagnose' && typeof message.domain === 'string') {
+      const d = message.domain;
+      if (!diagnosing.has(d)) {
+        diagnosing.add(d);
+        syncKeepalive();
+        void runDeepDiagnose(d).finally(() => {
+          diagnosing.delete(d);
+          syncKeepalive();
+        });
+      }
+      sendResponse({ ok: true });
+      return false;
+    }
+    if (message?.type === 'start-scan-diagnose' && typeof message.domain === 'string') {
+      const d = message.domain;
+      if (!diagnosing.has(d)) {
+        diagnosing.add(d);
+        syncKeepalive();
+        void markChainStart(d)
+          .then(() => executeAccountScan(undefined, d))
+          .then(() => runDeepDiagnose(d))
+          .finally(() => {
+            diagnosing.delete(d);
+            syncKeepalive();
+          });
+      }
+      sendResponse({ ok: true });
+      return false;
+    }
+    if (message?.type === 'start-inspect' && typeof message.url === 'string') {
+      const openNewTab = message.openNewTab === true;
+      const reload = message.reload === true;
+      const origUrl = message.url;
+      const origTabId = message.tabId;
+
+      void (async () => {
+        try {
+          let tabId = origTabId ?? null;
+          let url = origUrl;
+
+          if (openNewTab) {
+            let targetUrl = url.trim();
+            if (!/^https?:\/\//i.test(targetUrl)) {
+              targetUrl = `https://${targetUrl}`;
+            }
+            url = targetUrl;
+            const newTab = await chrome.tabs.create({ url, active: false });
+            tabId = newTab.id ?? null;
+          }
+
+          if (tabId != null) {
+            await executeInspect(tabId, url, openNewTab ? true : reload);
+          }
+        } catch (e) {
+          console.error('start-inspect failed:', e);
+        }
+      })();
+
+      sendResponse({ ok: true });
+      return false;
+    }
+    if (message?.type === 'cancel-scan' && typeof message.sessionId === 'string') {
+      cancelScan(message.sessionId);
+      sendResponse({ ok: true });
+      return false;
+    }
+    if (message?.type === 'trace-redirects' && typeof message.url === 'string') {
+      void traceRedirectsViaWebRequest(message.url).then(sendResponse);
+      return true;
+    }
+    if (message?.type === 'generate-ticket' && typeof message.transcript === 'string') {
+      void runTicketGeneration(message.transcript, Array.isArray(message.tones) ? message.tones : [], message.template === 'v2' ? 'v2' : 'v1');
+      sendResponse({ ok: true });
+      return false;
+    }
+    if (message?.type === 'trigger-quick-snipping') {
+      void startQuickSnipping();
+      sendResponse({ ok: true });
+      return false;
+    }
+    return undefined;
+  },
+);
+
+chrome.commands.onCommand.addListener((command) => {
+  if (command === 'take-screenshot') {
+    void startQuickSnipping();
+  }
+});
+
+
+async function startQuickSnipping(): Promise<void> {
+  try {
+    const tabs = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
+    const activeTab = tabs[0] ?? (await chrome.tabs.query({ active: true, currentWindow: true }))[0];
+    if (!activeTab?.id || !activeTab.url) return;
+    if (!/^https?:\/\//i.test(activeTab.url)) return;
+
+    const dataUrl = await chrome.tabs.captureVisibleTab(activeTab.windowId ?? undefined, { format: 'png' });
+    await chrome.tabs.sendMessage(activeTab.id, { type: 'start-quick-snipping', dataUrl });
+  } catch (e) {
+    console.error('Failed to trigger quick snipping:', e);
+  }
+}
+
+async function executePageSpeedScanRef(domain: string, strategy: 'mobile' | 'desktop'): Promise<void> {
+  const runKey = `${domain}:${strategy}`;
+  if (pagespeedRunning.has(runKey)) return;
+  pagespeedRunning.add(runKey);
+  syncKeepalive();
+
+  try {
+    await runPageSpeed(domain, strategy);
+  } finally {
+    pagespeedRunning.delete(runKey);
+    syncKeepalive();
+  }
+}

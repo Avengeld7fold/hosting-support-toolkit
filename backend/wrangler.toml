@@ -1,0 +1,6 @@
+# Deploy: `npx wrangler deploy` (login sekali via `npx wrangler login`).
+# Secret Fase 4: `npx wrangler secret put DEEPSEEK_API_KEY` — tidak pernah masuk file ini/commit.
+# Secret PageSpeed: `npx wrangler secret put PAGESPEED_API_KEY` — API key gratis dari console.cloud.google.com.
+name = "hosting-support-toolkit-backend"
+main = "src/index.ts"
+compatibility_date = "2026-07-01"

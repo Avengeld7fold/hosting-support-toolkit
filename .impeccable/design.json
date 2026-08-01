@@ -1,0 +1,225 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-07-23T00:00:00.000Z",
+  "title": "Design System: Hosting Support Toolkit",
+  "extensions": {
+    "colorMeta": {
+      "tahoe-ash-deep": {
+        "role": "neutral",
+        "displayName": "Tahoe Ash Deep",
+        "canonical": "#111315",
+        "tonalRamp": ["#0b0d10", "#111315", "#171a20", "#2a2e37", "#5b616c", "#7f8590", "#a7abb5", "#f5f5f7"]
+      },
+      "tahoe-ash-surface": {
+        "role": "neutral",
+        "displayName": "Tahoe Ash Surface",
+        "canonical": "#171a20",
+        "tonalRamp": ["#0b0d10", "#111315", "#171a20", "#2a2e37", "#5b616c", "#7f8590", "#a7abb5", "#f5f5f7"]
+      },
+      "tahoe-ash-primary": {
+        "role": "neutral",
+        "displayName": "Tahoe Ash Primary",
+        "canonical": "#f5f5f7",
+        "tonalRamp": ["#0b0d10", "#171a20", "#2a2e37", "#5b616c", "#7f8590", "#a7abb5", "#c9cdd6", "#f5f5f7"]
+      },
+      "apple-blue": {
+        "role": "primary",
+        "displayName": "Apple Blue",
+        "canonical": "oklch(62% 0.22 255)",
+        "tonalRamp": ["oklch(25% 0.06 255)", "oklch(35% 0.10 255)", "oklch(45% 0.15 255)", "oklch(55% 0.20 255)", "oklch(62% 0.22 255)", "oklch(70% 0.18 255)", "oklch(82% 0.10 255)", "oklch(92% 0.04 255)"]
+      },
+      "apple-green": {
+        "role": "secondary",
+        "displayName": "Apple Green",
+        "canonical": "#30d158",
+        "tonalRamp": ["oklch(30% 0.14 160)", "oklch(40% 0.18 160)", "oklch(50% 0.22 160)", "oklch(60% 0.24 160)", "oklch(68% 0.22 160)", "oklch(78% 0.14 160)", "oklch(88% 0.08 160)", "oklch(95% 0.03 160)"]
+      },
+      "apple-red": {
+        "role": "secondary",
+        "displayName": "Apple Red",
+        "canonical": "#ff453a",
+        "tonalRamp": ["oklch(25% 0.12 25)", "oklch(35% 0.18 25)", "oklch(45% 0.24 25)", "oklch(55% 0.26 25)", "oklch(65% 0.28 25)", "oklch(75% 0.18 25)", "oklch(88% 0.08 25)", "oklch(95% 0.03 25)"]
+      },
+      "apple-yellow": {
+        "role": "secondary",
+        "displayName": "Apple Yellow",
+        "canonical": "#ffd60a",
+        "tonalRamp": ["oklch(30% 0.08 95)", "oklch(45% 0.14 95)", "oklch(60% 0.18 95)", "oklch(75% 0.20 95)", "oklch(82% 0.18 95)", "oklch(88% 0.10 95)", "oklch(93% 0.05 95)", "oklch(97% 0.02 95)"]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Judul aplikasi dan header halaman — muncul sekali per layar."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Teks utama — ringkasan hasil scan, deskripsi, label form."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Label field, key di key-value pair, teks tombol sekunder."
+      },
+      "caption": {
+        "displayName": "Caption",
+        "purpose": "Timestamp, sumber data, info tambahan, versi."
+      },
+      "mono": {
+        "displayName": "Mono",
+        "purpose": "Data teknis — record DNS, IP address, header HTTP, token WHOIS."
+      }
+    },
+    "shadows": [
+      {
+        "name": "card-ambient",
+        "value": "0 6px 24px rgba(0,0,0,0.18), 0 18px 60px rgba(0,0,0,0.28)",
+        "purpose": "Bayangan default kartu kaca — memberi kesan melayang di atas kanvas."
+      },
+      {
+        "name": "button-primary-rest",
+        "value": "0 4px 14px -3px rgba(10,132,255,0.5), inset 0 1px 0 0 rgba(255,255,255,0.28)",
+        "purpose": "Glow biru di bawah tombol primer — membuatnya terasa menyala dan clickable."
+      },
+      {
+        "name": "button-primary-hover",
+        "value": "0 8px 22px -4px rgba(10,132,255,0.55), inset 0 1px 0 0 rgba(255,255,255,0.30)",
+        "purpose": "Glow membesar saat hover pada tombol primer."
+      },
+      {
+        "name": "tab-active",
+        "value": "0 2px 8px -2px rgba(0,0,0,0.4), inset 0 1px 0 0 rgba(255,255,255,0.14)",
+        "purpose": "Bayangan ringan di bawah tab aktif — menekankan state terpilih."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-apple",
+        "value": "cubic-bezier(0.2, 0.8, 0.2, 1)",
+        "purpose": "Default easing untuk semua transisi UI — state change, hover, focus, active."
+      }
+    ],
+    "breakpoints": []
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Tombol aksi utama dengan gradien biru, glow, dan lift-on-hover.",
+      "html": "<button class=\"ds-btn-primary\">CEK</button>",
+      "css": ".ds-btn-primary {\n  background-image: linear-gradient(180deg, #3b9cff, #0a84ff);\n  color: #ffffff;\n  padding: 8px 14px;\n  border: none;\n  border-radius: 12px;\n  font-family: \"SF Pro Text\", -apple-system, BlinkMacSystemFont, ui-sans-serif, sans-serif;\n  font-size: 12px;\n  font-weight: 600;\n  line-height: 1.5;\n  letter-spacing: -0.006em;\n  cursor: pointer;\n  box-shadow: 0 4px 14px -3px rgba(10,132,255,0.5), inset 0 1px 0 0 rgba(255,255,255,0.28);\n  transition: filter 0.18s cubic-bezier(0.2, 0.8, 0.2, 1), transform 0.18s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.18s cubic-bezier(0.2, 0.8, 0.2, 1);\n}\n.ds-btn-primary:hover {\n  filter: brightness(1.08);\n  transform: translateY(-1px);\n  box-shadow: 0 8px 22px -4px rgba(10,132,255,0.55), inset 0 1px 0 0 rgba(255,255,255,0.30);\n}\n.ds-btn-primary:active {\n  filter: brightness(0.95);\n  transform: translateY(0);\n}\n.ds-btn-primary:disabled {\n  opacity: 0.5;\n  cursor: not-allowed;\n}"
+    },
+    {
+      "name": "Ghost Button",
+      "kind": "button",
+      "refersTo": "button-ghost",
+      "description": "Tombol sekunder transparan — menyatu dengan latar, hanya terlihat saat hover.",
+      "html": "<button class=\"ds-btn-ghost\">Salin Ringkasan</button>",
+      "css": ".ds-btn-ghost {\n  background: transparent;\n  color: #a7abb5;\n  padding: 4px 10px;\n  border: none;\n  border-radius: 8px;\n  font-family: \"SF Pro Text\", -apple-system, BlinkMacSystemFont, ui-sans-serif, sans-serif;\n  font-size: 11px;\n  font-weight: 500;\n  line-height: 1.4;\n  letter-spacing: -0.006em;\n  cursor: pointer;\n  transition: color 0.16s cubic-bezier(0.2, 0.8, 0.2, 1), background-color 0.16s cubic-bezier(0.2, 0.8, 0.2, 1);\n}\n.ds-btn-ghost:hover {\n  color: #f5f5f7;\n  background: rgba(255,255,255,0.07);\n}"
+    },
+    {
+      "name": "Glass Card",
+      "kind": "card",
+      "refersTo": "card-glass",
+      "description": "Kartu utama — material kaca berlapis dengan blur, noise, highlight pantulan, dan bayangan ganda.",
+      "html": "<section class=\"ds-card-glass\"><header class=\"ds-card-header\"><h2 class=\"ds-card-title\">DNS</h2><span class=\"ds-badge-ok\">OK</span></header><div class=\"ds-card-body\"><p>DNS record ditemukan</p></div></section>",
+      "css": ".ds-card-glass {\n  position: relative;\n  background: rgba(22,25,32,0.58);\n  border: 1px solid rgba(255,255,255,0.06);\n  border-radius: 24px;\n  backdrop-filter: blur(28px) saturate(180%);\n  -webkit-backdrop-filter: blur(28px) saturate(180%);\n  box-shadow: 0 6px 24px rgba(0,0,0,0.18), 0 18px 60px rgba(0,0,0,0.28), inset 0 1px 0 0 rgba(255,255,255,0.07);\n  isolation: isolate;\n}\n.ds-card-glass::before {\n  content: \"\";\n  position: absolute;\n  inset: 0;\n  border-radius: inherit;\n  padding: 1px;\n  background: linear-gradient(180deg, rgba(255,255,255,0.14), rgba(255,255,255,0) 32%);\n  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);\n  -webkit-mask-composite: xor;\n  mask-composite: exclude;\n  pointer-events: none;\n  z-index: 1;\n}\n.ds-card-glass > * {\n  position: relative;\n  z-index: 2;\n}\n.ds-card-header {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  padding: 8px 12px;\n  border-bottom: 1px solid rgba(42,46,55,0.7);\n}\n.ds-card-title {\n  font-family: \"SF Pro Display\", \"SF Pro Text\", -apple-system, BlinkMacSystemFont, ui-sans-serif, sans-serif;\n  font-size: 12px;\n  font-weight: 600;\n  line-height: 1.3;\n  letter-spacing: 0.05em;\n  text-transform: uppercase;\n  color: #c9cdd6;\n  flex: 1;\n}\n.ds-card-body {\n  padding: 10px 12px;\n}\n.ds-card-body p {\n  font-family: \"SF Pro Text\", -apple-system, BlinkMacSystemFont, ui-sans-serif, sans-serif;\n  font-size: 12px;\n  line-height: 1.5;\n  color: #e6e8ec;\n  margin: 0;\n}\n.ds-badge-ok {\n  display: inline-flex;\n  align-items: center;\n  padding: 2px 8px;\n  border-radius: 9999px;\n  border: 1px solid rgba(48,209,88,0.3);\n  background: rgba(48,209,88,0.15);\n  color: #6ee7a0;\n  font-family: \"SF Pro Text\", -apple-system, BlinkMacSystemFont, ui-sans-serif, sans-serif;\n  font-size: 10px;\n  font-weight: 600;\n  line-height: 1.4;\n}"
+    },
+    {
+      "name": "Glass Inset",
+      "kind": "card",
+      "refersTo": "card-inset",
+      "description": "Area solid gelap tanpa blur — untuk konten teks/kode yang butuh kontras maksimal.",
+      "html": "<div class=\"ds-inset\"><div class=\"ds-row\"><span class=\"ds-row-label\">IP (A record)</span><span class=\"ds-row-value\">192.0.2.1</span></div></div>",
+      "css": ".ds-inset {\n  background: rgba(8,10,14,0.55);\n  border: 1px solid rgba(255,255,255,0.05);\n  border-radius: 12px;\n  padding: 12px;\n}\n.ds-row {\n  display: flex;\n  gap: 8px;\n  font-size: 12px;\n  line-height: 1.5;\n}\n.ds-row-label {\n  width: 112px;\n  flex-shrink: 0;\n  font-weight: 600;\n  color: #5b616c;\n  font-family: \"SF Pro Text\", -apple-system, BlinkMacSystemFont, ui-sans-serif, sans-serif;\n}\n.ds-row-value {\n  flex: 1;\n  min-width: 0;\n  overflow-wrap: break-word;\n  word-break: break-word;\n  color: #e6e8ec;\n  font-family: \"SF Mono\", ui-monospace, \"Cascadia Code\", Menlo, Consolas, monospace;\n  font-size: 11px;\n}"
+    },
+    {
+      "name": "Input Field",
+      "kind": "input",
+      "refersTo": "input-base",
+      "description": "Input field yang menyatu dengan latar saat idle, muncul border + glow biru saat fokus.",
+      "html": "<input class=\"ds-input\" type=\"text\" placeholder=\"namadomain.com\" />",
+      "css": ".ds-input {\n  background: rgba(255,255,255,0.04);\n  color: #f5f5f7;\n  padding: 8px 12px;\n  border: 1px solid transparent;\n  border-radius: 18px;\n  font-family: \"SF Pro Text\", -apple-system, BlinkMacSystemFont, ui-sans-serif, sans-serif;\n  font-size: 12px;\n  line-height: 1.5;\n  outline: none;\n  transition: border-color 0.18s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.18s cubic-bezier(0.2, 0.8, 0.2, 1), background-color 0.18s cubic-bezier(0.2, 0.8, 0.2, 1);\n}\n.ds-input::placeholder {\n  color: #7f8590;\n}\n.ds-input:hover {\n  background: rgba(255,255,255,0.06);\n}\n.ds-input:focus {\n  border-color: rgba(10,132,255,0.9);\n  background: rgba(10,132,255,0.06);\n  box-shadow: 0 0 0 4px rgba(10,132,255,0.16);\n}"
+    },
+    {
+      "name": "Chip / Tag",
+      "kind": "chip",
+      "refersTo": null,
+      "description": "Chip untuk menampilkan informasi teknologi atau domain aktif.",
+      "html": "<span class=\"ds-chip\">Cloudflare</span>",
+      "css": ".ds-chip {\n  display: inline-flex;\n  align-items: center;\n  gap: 4px;\n  background: rgba(255,255,255,0.04);\n  color: #e6e8ec;\n  padding: 2px 6px;\n  border: 1px solid rgba(255,255,255,0.08);\n  border-radius: 6px;\n  font-family: \"SF Pro Text\", -apple-system, BlinkMacSystemFont, ui-sans-serif, sans-serif;\n  font-size: 10px;\n  line-height: 1.5;\n}\n.ds-chip-version {\n  color: #7f8590;\n  font-family: \"SF Mono\", ui-monospace, \"Cascadia Code\", Menlo, Consolas, monospace;\n}"
+    },
+    {
+      "name": "Domain Active Chip",
+      "kind": "chip",
+      "refersTo": null,
+      "description": "Chip capsule penuh di header yang menampilkan domain yang sedang aktif.",
+      "html": "<span class=\"ds-domain-chip\">example.com</span>",
+      "css": ".ds-domain-chip {\n  display: inline-flex;\n  align-items: center;\n  padding: 2px 10px;\n  border: 1px solid rgba(255,255,255,0.08);\n  background: rgba(255,255,255,0.06);\n  border-radius: 9999px;\n  color: #c9cdd6;\n  font-family: \"SF Pro Text\", -apple-system, BlinkMacSystemFont, ui-sans-serif, sans-serif;\n  font-size: 12px;\n  line-height: 1.5;\n  backdrop-filter: blur(12px);\n  -webkit-backdrop-filter: blur(12px);\n}"
+    },
+    {
+      "name": "Segmented Control Tab",
+      "kind": "nav",
+      "refersTo": null,
+      "description": "Tab navigasi bergaya segmented control macOS — active state jadi kapsul kaca terangkat.",
+      "html": "<nav class=\"ds-segmented-control\"><button class=\"ds-seg-tab ds-seg-active\">Scan</button><button class=\"ds-seg-tab\">DNS</button><button class=\"ds-seg-tab\">Tools</button></nav>",
+      "css": ".ds-segmented-control {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 4px;\n  padding: 0 16px 12px;\n}\n.ds-seg-tab {\n  padding: 6px 14px;\n  border-radius: 9999px;\n  border: 1px solid transparent;\n  background: transparent;\n  color: #a7abb5;\n  font-family: \"SF Pro Text\", -apple-system, BlinkMacSystemFont, ui-sans-serif, sans-serif;\n  font-size: 12px;\n  font-weight: 500;\n  line-height: 1.5;\n  cursor: pointer;\n  transition: background-color 0.16s cubic-bezier(0.2, 0.8, 0.2, 1), color 0.16s cubic-bezier(0.2, 0.8, 0.2, 1);\n}\n.ds-seg-tab:hover {\n  color: #f5f5f7;\n  background: rgba(255,255,255,0.05);\n}\n.ds-seg-active {\n  border-color: rgba(255,255,255,0.12);\n  background: rgba(255,255,255,0.10);\n  color: #ffffff;\n  box-shadow: 0 2px 8px -2px rgba(0,0,0,0.4), inset 0 1px 0 0 rgba(255,255,255,0.14);\n  backdrop-filter: blur(12px);\n  -webkit-backdrop-filter: blur(12px);\n}\n.ds-seg-active:hover {\n  color: #ffffff;\n  background: rgba(255,255,255,0.12);\n}"
+    },
+    {
+      "name": "Status Badge",
+      "kind": "chip",
+      "refersTo": null,
+      "description": "Badge status dengan tiga varian warna semantik.",
+      "html": "<span class=\"ds-badge ds-badge-ok\">OK</span><span class=\"ds-badge ds-badge-warn\">Perhatian</span><span class=\"ds-badge ds-badge-err\">Masalah</span>",
+      "css": ".ds-badge {\n  display: inline-flex;\n  align-items: center;\n  padding: 2px 10px;\n  border-radius: 9999px;\n  font-family: \"SF Pro Text\", -apple-system, BlinkMacSystemFont, ui-sans-serif, sans-serif;\n  font-size: 10px;\n  font-weight: 600;\n  line-height: 1.4;\n}\n.ds-badge-ok {\n  border: 1px solid rgba(48,209,88,0.3);\n  background: rgba(48,209,88,0.15);\n  color: #6ee7a0;\n}\n.ds-badge-warn {\n  border: 1px solid rgba(255,214,10,0.3);\n  background: rgba(255,214,10,0.15);\n  color: #ffe066;\n}\n.ds-badge-err {\n  border: 1px solid rgba(255,69,58,0.3);\n  background: rgba(255,69,58,0.15);\n  color: #ff8a82;\n}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Liquid Glass Console",
+    "overview": "Hosting Support Toolkit adalah konsol diagnostik yang terasa seperti aplikasi native macOS — bukan sekadar extension Chrome. Antarmuka gelap tenang dibangun di atas material kaca berlapis (Liquid Glass), dengan aksen biru Apple yang tajam untuk aksi dan fokus. Setiap efek visual memiliki fungsi: blur menandakan lapisan konteks, bayangan terstruktur memberi hierarki ruang, gradien tombol memberi umpan balik taktil. Tidak ada dekorasi kosong. Tool presisi untuk teknisi yang menghargai kecepatan baca dan akurasi informasi.",
+    "keyCharacteristics": [
+      "Dark-first UI dengan palet Tahoe Ash 9-langkah (background → text)",
+      "Liquid Glass: material kaca berlapis dengan blur 28px, noise halus, dan highlight pantulan",
+      "Aksen Apple Blue tunggal (#0a84ff) hanya untuk aksi primer dan fokus",
+      "Tombol taktil dengan gradien dan lift-on-hover",
+      "Input menyatu dengan latar, hanya munculkan border saat fokus",
+      "SF Pro native — CSP-safe, tanpa font eksternal",
+      "Ikon stroke monokrom currentColor, bukan emoji"
+    ],
+    "rules": [
+      {
+        "name": "The One Accent Rule",
+        "body": "Apple Blue hanya dipakai pada ≤10% dari setiap layar. Kehadirannya menandakan aksi atau fokus — bukan dekorasi. Tombol sekunder, ghost button, dan elemen non-interaktif tidak pernah memakai biru.",
+        "section": "colors"
+      },
+      {
+        "name": "The No Plain Glass Rule",
+        "body": "Kaca hanya bermakna bila ada konten di belakangnya. Jangan tumpuk blur di atas blur — glass-inset (solid, tanpa blur) selalu dipakai untuk area teks/kode mono yang butuh kontras maksimal.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Flat-By-Default Corollary",
+        "body": "Elemen tidak interaktif tidak memiliki bayangan. Hanya kartu dan tombol (dalam state hover/active) yang terangkat.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do pakai SF Pro Text/Display via system font stack — tidak perlu Google Fonts atau @font-face.",
+      "Do pakai glass-card untuk konten utama, glass-item untuk baris/editor, dan glass-inset untuk area teks/kode mono.",
+      "Do pakai Apple Blue hanya untuk aksi primer dan fokus input.",
+      "Do pastikan kontras teks ≥4.5:1.",
+      "Do periksa @media (prefers-reduced-transparency: reduce) — jatuh ke solid Tahoe Ash Surface.",
+      "Do periksa @media (prefers-reduced-motion: reduce) — set durasi ke 0.01ms.",
+      "Do pakai font-mono untuk SEMUA data mentah: IP address, record DNS, header HTTP, token WHOIS."
+    ],
+    "donts": [
+      "Don't pakai putih murni (#fff) untuk teks. Selalu tint ke Tahoe Ash Primary (#f5f5f7).",
+      "Don't tumpuk glass-card di dalam glass-card.",
+      "Don't tambahkan border dekoratif tambahan ke kartu.",
+      "Don't pakai bounce/elastic easing. Hanya Apple ease.",
+      "Don't tambahkan animasi tanpa tujuan fungsional.",
+      "Don't pakai font di luar system font stack.",
+      "Don't pakai warna di luar palet yang sudah ditentukan."
+    ]
+  }
+}

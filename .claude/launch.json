@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "extension-ui",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "dev:ui", "--prefix", "extension"],
+      "port": 5199
+    }
+  ]
+}

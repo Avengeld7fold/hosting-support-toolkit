@@ -1,0 +1,12 @@
+# ticket
+- For ticket generation: use fixed template structure — always output all 4 sections exactly as defined (affected domain/service, details from investigation, steps to reproduce, team investigation note + closing). Don't make sections adaptive/AI-selected; rigid output. Confidence: 0.85
+- For ticket "Details identified" and "Steps to reproduce" sections: use paragraph format, not bullet lists. Confidence: 0.70
+- For fixed boilerplate sections (e.g., "Our team will further investigate...", "Please feel free to send any additional information..."): AI must output them verbatim, no paraphrasing or summarization allowed. Confidence: 0.70
+- Ticket textarea initial state: show the empty ticket template (with all 4 sections) instead of instructional text like "tempel transcript chat disini." Confidence: 0.70
+- Ticket generation must continue running in the background even when the extension popup is closed — use a service worker or background script to keep the process alive. Confidence: 0.70
+- After ticket generation succeeds: clicking "generate" again should reset the textarea back to the empty ticket template (clear previous result). Confidence: 0.70
+- Support multiple ticket templates with a switch/selector before generation — switching templates should update the skeleton preview immediately. Confidence: 0.70
+- For multi-template ticket generation backend: each template gets its own dedicated system prompt that forces the AI into that template's specific format. Do NOT use a single adaptive prompt that tries to handle all templates. Confidence: 0.70
+- System prompts must use AI-detectable placeholders instead of hardcoding case-specific scenario text — intro lines, section content, and closing lines should be filled by AI from the transcript, not forced to a single scenario (e.g., don't force "restore/malware" language for every case). Confidence: 0.80
+- Generate button must show immediate visual progress feedback (spinner, loading state, or inline progress) when clicked — not just a disabled button with no visible reaction. Confidence: 0.80
+- "New Ticket" button after successful generation must fully reset the UI to a pristine state (clear transcript, clear results, clear state) so it looks exactly like a fresh page load — no lingering ticket content. Confidence: 0.70

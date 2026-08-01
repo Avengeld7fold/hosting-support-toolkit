@@ -1,0 +1,434 @@
+{
+  "app": "hosting-support-toolkit",
+  "kind": "reference-backup",
+  "version": 1,
+  "exportedAt": "2026-07-17T00:00:00.000Z",
+  "data": {
+    "cheatsheet": [
+      {
+        "id": "cs-sa-whoami",
+        "group": "Sysadmin",
+        "category": "Info & Quota Akun",
+        "title": "Konfirmasi user context",
+        "command": "whoami",
+        "description": "Pastikan login sebagai user cPanel client (BUKAN root) — langkah pertama saat buka Terminal jump-login"
+      },
+      {
+        "id": "cs-sa-df",
+        "group": "Sysadmin",
+        "category": "Info & Quota Akun",
+        "title": "Sisa kapasitas partisi",
+        "command": "df -h ~",
+        "description": "Sisa kapasitas disk di partisi tempat akun ini berada"
+      },
+      {
+        "id": "cs-sa-quota",
+        "group": "Sysadmin",
+        "category": "Info & Quota Akun",
+        "title": "Quota disk & inode akun ini",
+        "command": "quota -s",
+        "description": "Quota disk dan inode akun (kalau fitur quota aktif di server)"
+      },
+      {
+        "id": "cs-sa-du-top-home",
+        "group": "Sysadmin",
+        "category": "Disk Usage (Space)",
+        "title": "20 folder/file terbesar di home",
+        "command": "du -sh * | sort -rh | head -20",
+        "description": "Titik awal cari biang disk penuh dalam akun ini"
+      },
+      {
+        "id": "cs-sa-du-top-publichtml",
+        "group": "Sysadmin",
+        "category": "Disk Usage (Space)",
+        "title": "Domain/folder terbesar dalam akun",
+        "command": "du -sh public_html/* | sort -rh | head -20",
+        "description": "Kalau akun punya banyak addon domain, ini jawab folder/domain mana yang paling besar"
+      },
+      {
+        "id": "cs-sa-du-top-mail",
+        "group": "Sysadmin",
+        "category": "Disk Usage (Space)",
+        "title": "Mailbox terbesar (space)",
+        "command": "du -sh ~/mail/* | sort -rh | head -20",
+        "description": "Mailbox/domain email mana yang makan disk paling banyak"
+      },
+      {
+        "id": "cs-sa-log-largest",
+        "group": "Sysadmin",
+        "category": "Disk Usage (Space)",
+        "title": "Access log terbesar (proxy traffic)",
+        "command": "ls -lhS ~/access-logs/ | head -20",
+        "description": "Access log terbesar biasanya = traffic tertinggi per domain, kalau akun hosting banyak domain"
+      },
+      {
+        "id": "cs-sa-inode-total",
+        "group": "Sysadmin",
+        "category": "Inode Usage",
+        "title": "Total jumlah file (inode) akun ini",
+        "command": "find . -xdev -type f | wc -l",
+        "description": "Total inode terpakai di seluruh akun"
+      },
+      {
+        "id": "cs-sa-inode-du",
+        "group": "Sysadmin",
+        "category": "Inode Usage",
+        "title": "Folder dengan inode terbanyak (GNU du baru)",
+        "command": "du --inodes -s */ 2>/dev/null | sort -rn | head -20",
+        "description": "Folder dengan jumlah inode terbanyak — butuh GNU coreutils versi baru yang dukung --inodes"
+      },
+      {
+        "id": "cs-sa-inode-portable",
+        "group": "Sysadmin",
+        "category": "Inode Usage",
+        "title": "Folder dengan inode terbanyak (portable)",
+        "command": "for d in */; do echo \"$(find \"$d\" -type f | wc -l) $d\"; done | sort -rn | head -20",
+        "description": "Versi portable tanpa bergantung fitur du baru — paling sering menjawab kasus 'usage kecil tapi inode exceeded'"
+      },
+      {
+        "id": "cs-sa-inode-mail",
+        "group": "Sysadmin",
+        "category": "Inode Usage",
+        "title": "Mailbox paling boros inode",
+        "command": "for d in ~/mail/*/*/; do echo \"$(find \"$d\" -type f | wc -l) $d\"; done | sort -rn | head -20",
+        "description": "Folder Maildir tiap email menyimpan tiap pesan sebagai 1 file kecil — biang klasik inode habis padahal disk masih longgar"
+      },
+      {
+        "id": "cs-sa-log-huge",
+        "group": "Sysadmin",
+        "category": "Inode Usage",
+        "title": "Cari file log raksasa",
+        "command": "find . -name \"*.log\" -size +100M",
+        "description": "File log yang diam-diam menghabiskan disk/inode — sering dari plugin WordPress atau error log yang tidak pernah di-rotate"
+      },
+      {
+        "id": "cs-sa-traffic-count",
+        "group": "Sysadmin",
+        "category": "Traffic per Domain",
+        "title": "Jumlah request ke domain",
+        "command": "wc -l ~/access-logs/{domain}",
+        "description": "Proxy kasar beban traffic per domain dalam akun ini"
+      },
+      {
+        "id": "cs-sa-traffic-topip",
+        "group": "Sysadmin",
+        "category": "Traffic per Domain",
+        "title": "IP paling sering akses",
+        "command": "awk '{print $1}' access-logs/{domain} | sort | uniq -c | sort -rn | head -20",
+        "description": "Deteksi bot/scraper/serangan yang bikin resource domain ini melonjak"
+      },
+      {
+        "id": "cs-sa-email-starttls",
+        "group": "Sysadmin",
+        "category": "Email: Cek Pengiriman",
+        "title": "Test handshake STARTTLS mail server",
+        "command": "openssl s_client -connect {domain}:587 -starttls smtp",
+        "description": "Cek cert & versi TLS mail server berfungsi — bisa dijalankan sendiri, tanpa root"
+      },
+      {
+        "id": "cs-sa-email-exigrep",
+        "group": "Sysadmin",
+        "category": "Email: Cek Pengiriman",
+        "title": "History kirim/gagal untuk satu alamat",
+        "command": "exigrep '{domain}' /var/log/exim_mainlog",
+        "description": "Butuh akses root. PALING BERGUNA untuk kasus 'kenapa email ke/dari domain ini gagal terkirim' — tampilkan seluruh riwayat deliver/defer/bounce"
+      },
+      {
+        "id": "cs-sa-email-mailq",
+        "group": "Sysadmin",
+        "category": "Email: Cek Pengiriman",
+        "title": "Lihat antrian email server",
+        "command": "mailq",
+        "description": "Butuh akses root. Lihat email yang sedang nyangkut/menunggu terkirim di server"
+      },
+      {
+        "id": "cs-sa-email-exiqsumm",
+        "group": "Sysadmin",
+        "category": "Email: Cek Pengiriman",
+        "title": "Ringkasan antrian per domain",
+        "command": "exim -bp | exiqsumm",
+        "description": "Butuh akses root. Domain mana yang paling numpuk di antrian — deteksi cepat sumber masalah"
+      },
+      {
+        "id": "cs-sa-email-exiqgrep",
+        "group": "Sysadmin",
+        "category": "Email: Cek Pengiriman",
+        "title": "Filter antrian berdasar domain",
+        "command": "exiqgrep -f {domain}",
+        "description": "Butuh akses root. Cari pesan di antrian yang dikirim dari domain tertentu"
+      },
+      {
+        "id": "cs-sa-email-mvl",
+        "group": "Sysadmin",
+        "category": "Email: Cek Pengiriman",
+        "title": "Log detail satu pesan di antrian",
+        "command": "exim -Mvl <message-id>",
+        "description": "Butuh akses root. Lihat riwayat pengiriman satu pesan spesifik (ambil message-id dari mailq)"
+      },
+      {
+        "id": "cs-sa-email-mforce",
+        "group": "Sysadmin",
+        "category": "Email: Cek Pengiriman",
+        "title": "Paksa kirim ulang satu pesan",
+        "command": "exim -M <message-id>",
+        "description": "Butuh akses root. Coba kirim ulang paksa satu pesan tertentu dari antrian"
+      },
+      {
+        "id": "cs-sa-email-mrm",
+        "group": "Sysadmin",
+        "category": "Email: Cek Pengiriman",
+        "title": "Hapus satu pesan dari antrian",
+        "command": "exim -Mrm <message-id>",
+        "description": "Butuh akses root. Hapus pesan (mis. spam) yang nyangkut di antrian — hati-hati, tidak bisa dibatalkan"
+      },
+      {
+        "id": "cs-sa-email-doveadm-who",
+        "group": "Sysadmin",
+        "category": "Email: Cek Pengiriman",
+        "title": "Siapa sedang login IMAP/POP",
+        "command": "doveadm who",
+        "description": "Butuh akses root. Deteksi akun email yang dikompromikan/brute force — lihat koneksi aktif & dari IP mana"
+      },
+      {
+        "id": "cs-sa-perm-dirs",
+        "group": "Sysadmin",
+        "category": "Bulk Permission Fix",
+        "title": "Set semua folder ke 755",
+        "command": "find . -type d -exec chmod 755 {} \\;",
+        "description": "Standar permission aman untuk semua folder — jalankan dari dalam direktori target (mis. public_html)"
+      },
+      {
+        "id": "cs-sa-perm-files",
+        "group": "Sysadmin",
+        "category": "Bulk Permission Fix",
+        "title": "Set semua file ke 644",
+        "command": "find . -type f -exec chmod 644 {} \\;",
+        "description": "Standar permission aman untuk semua file — jalankan dari dalam direktori target"
+      },
+      {
+        "id": "cs-sa-perm-scoped-dirs",
+        "group": "Sysadmin",
+        "category": "Bulk Permission Fix",
+        "title": "Set folder ke 755 (path spesifik)",
+        "command": "find /home/{cpanel_user}/public_html -type d -exec chmod 755 {} \\;",
+        "description": "Sama seperti di atas tapi scoped ke path lengkap — aman dijalankan dari posisi folder manapun"
+      },
+      {
+        "id": "cs-sa-perm-scoped-files",
+        "group": "Sysadmin",
+        "category": "Bulk Permission Fix",
+        "title": "Set file ke 644 (path spesifik)",
+        "command": "find /home/{cpanel_user}/public_html -type f -exec chmod 644 {} \\;",
+        "description": "Sama seperti di atas tapi scoped ke path lengkap"
+      },
+      {
+        "id": "cs-sa-perm-config",
+        "group": "Sysadmin",
+        "category": "Bulk Permission Fix",
+        "title": "Kunci file config sensitif",
+        "command": "chmod 600 wp-config.php",
+        "description": "File config (wp-config.php, .env, dst) wajib LEBIH KETAT dari file biasa — cuma owner yang boleh baca"
+      },
+      {
+        "id": "cs-sa-perm-chown",
+        "group": "Sysadmin",
+        "category": "Bulk Permission Fix",
+        "title": "Fix ownership massal",
+        "command": "chown -R {cpanel_user}:{cpanel_user} public_html",
+        "description": "Sering perlu setelah restore backup atau upload via FTP user lain yang bikin owner file jadi salah"
+      },
+      {
+        "id": "cs-sa-perm-find777dir",
+        "group": "Sysadmin",
+        "category": "Bulk Permission Fix",
+        "title": "Cari folder permission 777",
+        "command": "find . -perm 777 -type d",
+        "description": "777 = celah keamanan besar (siapa saja bisa tulis). Cari dulu sebelum diturunkan ke 755"
+      },
+      {
+        "id": "cs-sa-perm-find777file",
+        "group": "Sysadmin",
+        "category": "Bulk Permission Fix",
+        "title": "Cari file permission 777",
+        "command": "find . -perm 777 -type f",
+        "description": "Sama untuk file — turunkan ke 644 setelah ditemukan"
+      },
+      {
+        "id": "cs-sa-mal-recent-php",
+        "group": "Sysadmin",
+        "category": "Malware & File Security",
+        "title": "File PHP diubah 7 hari terakhir",
+        "command": "find . -type f -name \"*.php\" -mtime -7",
+        "description": "Langkah PERTAMA kasus 'situs kena hack' — file yang berubah belakangan ini adalah tersangka utama"
+      },
+      {
+        "id": "cs-sa-mal-newer",
+        "group": "Sysadmin",
+        "category": "Malware & File Security",
+        "title": "File yang berubah setelah file referensi",
+        "command": "find . -type f -newer /path/ke/file/bersih",
+        "description": "Bandingkan dengan file yang diketahui masih bersih (mis. dari backup lama) untuk mempersempit pencarian"
+      },
+      {
+        "id": "cs-sa-mal-eval-b64",
+        "group": "Sysadmin",
+        "category": "Malware & File Security",
+        "title": "Cari pola malware eval(base64_decode",
+        "command": "grep -rl \"eval(base64_decode\" public_html/",
+        "description": "Pola kode PHP malware paling umum — kode disamarkan (obfuscated) lewat base64"
+      },
+      {
+        "id": "cs-sa-mal-eval-gz",
+        "group": "Sysadmin",
+        "category": "Malware & File Security",
+        "title": "Cari pola malware eval(gzinflate",
+        "command": "grep -rl \"eval(gzinflate\" public_html/",
+        "description": "Varian lain kode PHP malware yang disamarkan lewat kompresi gzip"
+      },
+      {
+        "id": "cs-sa-mal-shellexec",
+        "group": "Sysadmin",
+        "category": "Malware & File Security",
+        "title": "Cari file dengan fungsi eksekusi shell",
+        "command": "grep -rl \"shell_exec\\|passthru\\|system(\" public_html/ --include=*.php",
+        "description": "Kadang backdoor, kadang fitur legit plugin — perlu review manual satu-satu, tapi titik awal yang bagus"
+      },
+      {
+        "id": "cs-sa-proc-php",
+        "group": "Sysadmin",
+        "category": "Proses & Cron",
+        "title": "Proses PHP yang sedang jalan",
+        "command": "ps aux | grep php",
+        "description": "Deteksi script yang runaway/infinite loop dan menghabiskan resource"
+      },
+      {
+        "id": "cs-sa-cron-list",
+        "group": "Sysadmin",
+        "category": "Proses & Cron",
+        "title": "Lihat cron job aktif",
+        "command": "crontab -l",
+        "description": "Cron job yang terjadwal di akun ini (Tier 2, bisa dijalankan sendiri)"
+      },
+      {
+        "id": "cs-sa-cron-edit",
+        "group": "Sysadmin",
+        "category": "Proses & Cron",
+        "title": "Edit cron job",
+        "command": "crontab -e",
+        "description": "Buka editor untuk ubah cron job akun ini"
+      },
+      {
+        "id": "cs-sa-ulimit",
+        "group": "Sysadmin",
+        "category": "Proses & Cron",
+        "title": "Batas resource shell akun ini",
+        "command": "ulimit -a",
+        "description": "Max process, max open file, dst — kadang jadi biang script gagal aneh tanpa pesan error jelas"
+      },
+      {
+        "id": "cs-sa-db-connect",
+        "group": "Sysadmin",
+        "category": "Database (MySQL)",
+        "title": "Connect manual ke database",
+        "command": "mysql -u {db_user} -p {db_name}",
+        "description": "Login manual pakai kredensial dari file config aplikasi (wp-config.php, .env, dst)"
+      },
+      {
+        "id": "cs-sa-db-repair",
+        "group": "Sysadmin",
+        "category": "Database (MySQL)",
+        "title": "Cek & repair tabel corrupt",
+        "command": "mysqlcheck -u {db_user} -p --auto-repair {db_name}",
+        "description": "Fix untuk error 'table is marked as crashed' tanpa masuk ke phpMyAdmin"
+      },
+      {
+        "id": "cs-sa-db-biggest-table",
+        "group": "Sysadmin",
+        "category": "Database (MySQL)",
+        "title": "Tabel terbesar dalam satu database",
+        "command": "SELECT table_name, ROUND(((data_length+index_length)/1024/1024),2) AS MB FROM information_schema.TABLES WHERE table_schema='{db_name}' ORDER BY MB DESC;",
+        "description": "Jalankan di dalam mysql shell — cari tabel mana yang bikin database membengkak (sering tabel log/session/transient)"
+      },
+      {
+        "id": "cs-sa-root-lveps",
+        "group": "Sysadmin",
+        "category": "Root/WHM — Referensi Eskalasi",
+        "title": "Live resource CloudLinux LVE semua akun",
+        "command": "lveps",
+        "description": "Butuh akses root — TIDAK bisa dijalankan di Terminal cPanel biasa. Langsung kelihatan akun mana yang mentok limit CPU/RAM/EP. Cantumkan di Escalation Report untuk NOC/sysadmin"
+      },
+      {
+        "id": "cs-sa-root-lvetop",
+        "group": "Sysadmin",
+        "category": "Root/WHM — Referensi Eskalasi",
+        "title": "Monitor LVE real-time (interaktif)",
+        "command": "lvetop",
+        "description": "Butuh akses root. Versi interaktif dari lveps untuk pantau resource LVE live"
+      },
+      {
+        "id": "cs-sa-root-disk-all",
+        "group": "Sysadmin",
+        "category": "Root/WHM — Referensi Eskalasi",
+        "title": "Disk usage semua akun di server",
+        "command": "for i in /home/*/; do echo -n \"$i: \"; du -sh --max-depth=0 \"$i\"; done | sort -k2 -rh",
+        "description": "Butuh akses root. Versi server-wide untuk cari akun paling boros disk di seluruh server"
+      },
+      {
+        "id": "cs-sa-root-inode-all",
+        "group": "Sysadmin",
+        "category": "Root/WHM — Referensi Eskalasi",
+        "title": "Inode semua akun di server",
+        "command": "for i in /home/*/; do echo -n \"$i: \"; find \"$i\" | wc -l; done | sort -t: -k2 -rn",
+        "description": "Butuh akses root. BERAT — bisa bikin server lag, biasanya hanya NOC yang menjalankan ini"
+      },
+      {
+        "id": "cs-sa-root-repquota",
+        "group": "Sysadmin",
+        "category": "Root/WHM — Referensi Eskalasi",
+        "title": "Laporan quota semua akun",
+        "command": "repquota -a",
+        "description": "Butuh akses root. Laporan quota disk+inode semua akun sekaligus"
+      },
+      {
+        "id": "cs-sa-root-top",
+        "group": "Sysadmin",
+        "category": "Root/WHM — Referensi Eskalasi",
+        "title": "Proses paling makan CPU/RAM",
+        "command": "htop",
+        "description": "Butuh akses root. Proses yang paling menghajar resource server saat ini"
+      },
+      {
+        "id": "cs-sa-root-iotop",
+        "group": "Sysadmin",
+        "category": "Root/WHM — Referensi Eskalasi",
+        "title": "Proses paling makan disk I/O",
+        "command": "iotop",
+        "description": "Butuh akses root. Biang klasik 'server lag walau CPU/RAM normal' — cek I/O disk per proses"
+      },
+      {
+        "id": "cs-sa-root-mysqlproc",
+        "group": "Sysadmin",
+        "category": "Root/WHM — Referensi Eskalasi",
+        "title": "Query MySQL yang sedang berjalan",
+        "command": "mysqladmin processlist",
+        "description": "Butuh akses root/DB admin. Untuk kasus 'database lambat' atau 'connection limit tercapai'"
+      },
+      {
+        "id": "cs-sa-root-apache-test",
+        "group": "Sysadmin",
+        "category": "Root/WHM — Referensi Eskalasi",
+        "title": "Test syntax konfigurasi Apache",
+        "command": "apachectl configtest",
+        "description": "Butuh akses root. Cek ada error syntax di konfigurasi Apache sebelum restart service"
+      },
+      {
+        "id": "cs-sa-root-autossl",
+        "group": "Sysadmin",
+        "category": "Root/WHM — Referensi Eskalasi",
+        "title": "Cek log AutoSSL akun tertentu",
+        "command": "/usr/local/cpanel/bin/autossl_check --user={cpanel_user}",
+        "description": "Butuh akses root. Diagnosa kenapa AutoSSL gagal terbit untuk akun tertentu"
+      }
+    ]
+  }
+}

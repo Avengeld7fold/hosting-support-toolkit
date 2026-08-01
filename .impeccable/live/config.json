@@ -1,0 +1,6 @@
+{
+  "files": ["extension/src/popup/index.html"],
+  "insertBefore": "</body>",
+  "commentSyntax": "html",
+  "cspChecked": true
+}

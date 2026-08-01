@@ -1,0 +1,258 @@
+{
+  "app": "hosting-support-toolkit",
+  "kind": "reference-backup",
+  "version": 1,
+  "exportedAt": "2026-07-16T00:00:00.000Z",
+  "data": {
+    "cheatsheet": [
+      {
+        "id": "cs-wp-info",
+        "group": "WordPress",
+        "category": "Diagnosa Awal",
+        "title": "Info WP-CLI",
+        "command": "wp --info",
+        "description": "Cek WP-CLI tersedia + versi PHP yang dipakai + memory limit, sebelum command lain dicoba"
+      },
+      {
+        "id": "cs-wp-core-version",
+        "group": "WordPress",
+        "category": "Diagnosa Awal",
+        "title": "Cek versi WordPress",
+        "command": "wp core version",
+        "description": "Versi WordPress yang terinstall saat ini"
+      },
+      {
+        "id": "cs-wp-core-check-update",
+        "group": "WordPress",
+        "category": "Diagnosa Awal",
+        "title": "Cek update core tersedia",
+        "command": "wp core check-update",
+        "description": "Cek apakah ada update WordPress core yang tersedia"
+      },
+      {
+        "id": "cs-wp-plugin-list",
+        "group": "WordPress",
+        "category": "Diagnosa Awal",
+        "title": "Daftar semua plugin",
+        "command": "wp plugin list",
+        "description": "Semua plugin + status aktif/nonaktif + versi — langkah pertama diagnosa konflik plugin"
+      },
+      {
+        "id": "cs-wp-theme-list",
+        "group": "WordPress",
+        "category": "Diagnosa Awal",
+        "title": "Daftar semua tema",
+        "command": "wp theme list",
+        "description": "Semua tema terinstall + mana yang aktif"
+      },
+      {
+        "id": "cs-wp-db-check",
+        "group": "WordPress",
+        "category": "Database & URL",
+        "title": "Cek koneksi database",
+        "command": "wp db check",
+        "description": "Cek database bisa diakses dan integritas tabel dasar"
+      },
+      {
+        "id": "cs-wp-db-repair",
+        "group": "WordPress",
+        "category": "Database & URL",
+        "title": "Repair tabel database",
+        "command": "wp db repair",
+        "description": "Repair tabel yang corrupt — fix untuk error 'table is marked as crashed'"
+      },
+      {
+        "id": "cs-wp-option-siteurl-get",
+        "group": "WordPress",
+        "category": "Database & URL",
+        "title": "Cek Site URL tersimpan di DB",
+        "command": "wp option get siteurl",
+        "description": "Site URL yang tersimpan di database — mismatch dengan domain aktual adalah penyebab klasik redirect loop/WSOD setelah migrasi"
+      },
+      {
+        "id": "cs-wp-option-siteurl-set",
+        "group": "WordPress",
+        "category": "Database & URL",
+        "title": "Fix Site URL",
+        "command": "wp option update siteurl \"https://{domain}\"",
+        "description": "Update Site URL — pakai saat domain pindah server/protokol tapi database masih menyimpan URL lama"
+      },
+      {
+        "id": "cs-wp-option-home-set",
+        "group": "WordPress",
+        "category": "Database & URL",
+        "title": "Fix Home URL",
+        "command": "wp option update home \"https://{domain}\"",
+        "description": "Update Home URL — biasanya diubah bersamaan dengan siteurl"
+      },
+      {
+        "id": "cs-wp-search-replace",
+        "group": "WordPress",
+        "category": "Database & URL",
+        "title": "Ganti URL lama ke baru (semua tabel)",
+        "command": "wp search-replace \"http://{domain}\" \"https://{domain}\"",
+        "description": "Ganti semua referensi URL lama menjadi baru di seluruh database sekaligus — dipakai saat migrasi HTTP ke HTTPS atau ganti domain"
+      },
+      {
+        "id": "cs-wp-cache-flush",
+        "group": "WordPress",
+        "category": "Cache & Permalink",
+        "title": "Flush object cache",
+        "command": "wp cache flush",
+        "description": "Fix perubahan yang 'tidak nongol-nongol' padahal sudah disimpan di admin"
+      },
+      {
+        "id": "cs-wp-transient-delete",
+        "group": "WordPress",
+        "category": "Cache & Permalink",
+        "title": "Hapus semua transient",
+        "command": "wp transient delete --all",
+        "description": "Transient corrupt/stale sering jadi sumber error aneh yang tidak jelas asalnya"
+      },
+      {
+        "id": "cs-wp-rewrite-flush",
+        "group": "WordPress",
+        "category": "Cache & Permalink",
+        "title": "Regenerate permalink rules",
+        "command": "wp rewrite flush",
+        "description": "Fix 404 di semua post/page setelah pindah server atau .htaccess rusak"
+      },
+      {
+        "id": "cs-wp-plugin-deactivate-all",
+        "group": "WordPress",
+        "category": "Plugin & Theme",
+        "title": "Matikan SEMUA plugin",
+        "command": "wp plugin deactivate --all",
+        "description": "Langkah diagnosa standar WSOD (White Screen of Death) — kalau situs hidup lagi setelah ini, masalahnya di salah satu plugin"
+      },
+      {
+        "id": "cs-wp-plugin-activate",
+        "group": "WordPress",
+        "category": "Plugin & Theme",
+        "title": "Aktifkan satu plugin",
+        "command": "wp plugin activate <plugin-slug>",
+        "description": "Aktifkan satu plugin tertentu — dipakai untuk aktifkan satu-satu setelah deactivate --all guna mencari plugin biang kerok"
+      },
+      {
+        "id": "cs-wp-plugin-update-all",
+        "group": "WordPress",
+        "category": "Plugin & Theme",
+        "title": "Update semua plugin",
+        "command": "wp plugin update --all",
+        "description": "Update semua plugin ke versi terbaru sekaligus"
+      },
+      {
+        "id": "cs-wp-theme-activate-default",
+        "group": "WordPress",
+        "category": "Plugin & Theme",
+        "title": "Switch ke tema default",
+        "command": "wp theme activate twentytwentyfour",
+        "description": "Diagnosa apakah masalah ada di tema — ganti sementara ke tema default WordPress"
+      },
+      {
+        "id": "cs-wp-media-regenerate",
+        "group": "WordPress",
+        "category": "Media & Thumbnail",
+        "title": "Generate ulang SEMUA thumbnail yang hilang",
+        "command": "wp media regenerate --yes",
+        "description": "Fix utama untuk kasus gambar besar tampil tapi thumbnail pecah/hilang — biasa terjadi setelah migrasi atau restore backup yang tidak menyertakan semua ukuran gambar. Bisa berat untuk situs dengan ribuan gambar, beri tahu client dulu"
+      },
+      {
+        "id": "cs-wp-media-regenerate-size",
+        "group": "WordPress",
+        "category": "Media & Thumbnail",
+        "title": "Generate ulang satu ukuran saja",
+        "command": "wp media regenerate --image-size=thumbnail --yes",
+        "description": "Regenerate hanya satu ukuran tertentu — lebih cepat kalau cuma satu ukuran yang bermasalah"
+      },
+      {
+        "id": "cs-wp-media-import",
+        "group": "WordPress",
+        "category": "Media & Thumbnail",
+        "title": "Import file media orphan",
+        "command": "wp media import <path-file> --post_id=<id>",
+        "description": "Import ulang file media dari path server ke Media Library kalau ada file yang ada di server tapi tidak terdaftar di database"
+      },
+      {
+        "id": "cs-wp-user-list-admin",
+        "group": "WordPress",
+        "category": "User & Akses",
+        "title": "Cek daftar user admin",
+        "command": "wp user list --role=administrator",
+        "description": "Deteksi user asing/tidak dikenal dengan role admin — indikasi akun WordPress diretas"
+      },
+      {
+        "id": "cs-wp-user-reset-password",
+        "group": "WordPress",
+        "category": "User & Akses",
+        "title": "Reset password user via CLI",
+        "command": "wp user update <user_login> --user_pass=<password_baru>",
+        "description": "Solusi utama saat client lockout total: lupa password DAN tidak bisa akses email recovery"
+      },
+      {
+        "id": "cs-wp-user-create-admin",
+        "group": "WordPress",
+        "category": "User & Akses",
+        "title": "Buat admin darurat",
+        "command": "wp user create <username> <email> --role=administrator --user_pass=<password>",
+        "description": "Buat akun admin baru darurat kalau semua akun admin lama hilang atau diretas"
+      },
+      {
+        "id": "cs-wp-cron-list",
+        "group": "WordPress",
+        "category": "Cron",
+        "title": "Lihat scheduled cron job",
+        "command": "wp cron event list",
+        "description": "Cek fitur terjadwal (backup plugin, dsb) apakah ada job yang 'diam' tidak jalan"
+      },
+      {
+        "id": "cs-wp-cron-run",
+        "group": "WordPress",
+        "category": "Cron",
+        "title": "Paksa jalankan cron pending",
+        "command": "wp cron event run --due-now",
+        "description": "Fix kalau situs sepi traffic sehingga WP-Cron (berbasis page-load) jarang terpicu secara alami"
+      },
+      {
+        "id": "cs-wp-verify-core",
+        "group": "WordPress",
+        "category": "Keamanan",
+        "title": "Verifikasi file core WordPress",
+        "command": "wp core verify-checksums",
+        "description": "Bandingkan file core dengan checksum resmi — deteksi file core yang dimodifikasi (indikasi malware/hack)"
+      },
+      {
+        "id": "cs-wp-verify-plugin",
+        "group": "WordPress",
+        "category": "Keamanan",
+        "title": "Verifikasi file plugin",
+        "command": "wp plugin verify-checksums <plugin-slug>",
+        "description": "Deteksi kode yang disusupi di dalam plugin dibanding versi resmi di repository WordPress"
+      },
+      {
+        "id": "cs-wp-debug-on",
+        "group": "WordPress",
+        "category": "Debug Log",
+        "title": "Aktifkan WP_DEBUG",
+        "command": "wp config set WP_DEBUG true --raw",
+        "description": "Aktifkan mode debug WordPress di wp-config.php"
+      },
+      {
+        "id": "cs-wp-debug-log-on",
+        "group": "WordPress",
+        "category": "Debug Log",
+        "title": "Aktifkan debug log ke file",
+        "command": "wp config set WP_DEBUG_LOG true --raw",
+        "description": "Aktifkan logging error PHP ke file wp-content/debug.log"
+      },
+      {
+        "id": "cs-wp-debug-log-tail",
+        "group": "WordPress",
+        "category": "Debug Log",
+        "title": "Lihat 100 baris debug log terakhir",
+        "command": "tail -100 wp-content/debug.log",
+        "description": "Sumber utama diagnosa error PHP di WordPress — baca pesan paling bawah dulu (paling baru)"
+      }
+    ]
+  }
+}

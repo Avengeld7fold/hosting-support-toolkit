@@ -1,0 +1,218 @@
+{
+  "app": "hosting-support-toolkit",
+  "kind": "reference-backup",
+  "version": 1,
+  "exportedAt": "2026-07-16T00:00:00.000Z",
+  "data": {
+    "cheatsheet": [
+      {
+        "id": "cs-laravel-version",
+        "group": "Laravel",
+        "category": "Diagnosa Awal",
+        "title": "Cek versi Laravel & artisan",
+        "command": "php artisan --version",
+        "description": "Konfirmasi framework benar-benar Laravel dan artisan bisa jalan sebelum command lain dicoba"
+      },
+      {
+        "id": "cs-laravel-about",
+        "group": "Laravel",
+        "category": "Diagnosa Awal",
+        "title": "Ringkasan environment",
+        "command": "php artisan about",
+        "description": "Sekali lihat: versi PHP, driver DB, cache driver, queue driver (Laravel 9+)"
+      },
+      {
+        "id": "cs-laravel-phpv",
+        "group": "Laravel",
+        "category": "Diagnosa Awal",
+        "title": "Cek versi PHP CLI",
+        "command": "php -v",
+        "description": "Versi PHP yang dipakai Terminal/artisan — sering BEDA dari versi PHP web di MultiPHP Manager, penyebab klasik 'jalan di CLI tapi error di web'"
+      },
+      {
+        "id": "cs-laravel-composer-v",
+        "group": "Laravel",
+        "category": "Diagnosa Awal",
+        "title": "Cek composer tersedia",
+        "command": "composer --version",
+        "description": "Pastikan composer ada di Terminal sebelum command composer lain dicoba"
+      },
+      {
+        "id": "cs-laravel-config-clear",
+        "group": "Laravel",
+        "category": "Config & Cache",
+        "title": "Clear config cache",
+        "command": "php artisan config:clear",
+        "description": "Hapus bootstrap/cache/config.php. WAJIB dijalankan tiap habis edit .env — tanpa ini, perubahan .env tidak kepakai sama sekali walau filenya sudah benar"
+      },
+      {
+        "id": "cs-laravel-config-cache",
+        "group": "Laravel",
+        "category": "Config & Cache",
+        "title": "Generate config cache",
+        "command": "php artisan config:cache",
+        "description": "Cache config untuk performa production. Jangan jalankan sebelum config:clear kalau baru ubah .env"
+      },
+      {
+        "id": "cs-laravel-cache-clear",
+        "group": "Laravel",
+        "category": "Config & Cache",
+        "title": "Clear application cache",
+        "command": "php artisan cache:clear",
+        "description": "Hapus application cache (BEDA dari config cache) — dipakai app untuk cache data, bukan konfigurasi"
+      },
+      {
+        "id": "cs-laravel-route-clear",
+        "group": "Laravel",
+        "category": "Config & Cache",
+        "title": "Clear route cache",
+        "command": "php artisan route:clear",
+        "description": "Fix untuk 404 aneh setelah update kode padahal route sudah didaftarkan"
+      },
+      {
+        "id": "cs-laravel-view-clear",
+        "group": "Laravel",
+        "category": "Config & Cache",
+        "title": "Clear view cache",
+        "command": "php artisan view:clear",
+        "description": "Hapus compiled Blade view — pakai kalau perubahan tampilan tidak muncul-muncul"
+      },
+      {
+        "id": "cs-laravel-optimize-clear",
+        "group": "Laravel",
+        "category": "Config & Cache",
+        "title": "Clear SEMUA cache sekaligus",
+        "command": "php artisan optimize:clear",
+        "description": "Shortcut paling aman kalau bingung cache mana yang basi — clear config+route+view+cache sekaligus"
+      },
+      {
+        "id": "cs-laravel-migrate",
+        "group": "Laravel",
+        "category": "Migration & DB",
+        "title": "Jalankan migration pending",
+        "command": "php artisan migrate",
+        "description": "Eksekusi migration yang belum jalan — fix untuk error 'Base table or view not found' di log"
+      },
+      {
+        "id": "cs-laravel-migrate-status",
+        "group": "Laravel",
+        "category": "Migration & DB",
+        "title": "Cek status migration",
+        "command": "php artisan migrate:status",
+        "description": "Lihat migration mana yang sudah/belum jalan — langkah pertama sebelum migrate, tanpa mengubah apapun"
+      },
+      {
+        "id": "cs-laravel-migrate-pretend",
+        "group": "Laravel",
+        "category": "Migration & DB",
+        "title": "Dry-run migration (aman)",
+        "command": "php artisan migrate --pretend",
+        "description": "Tampilkan SQL yang AKAN dijalankan tanpa eksekusi nyata — cek dulu sebelum migrate beneran di akun client"
+      },
+      {
+        "id": "cs-laravel-migrate-rollback",
+        "group": "Laravel",
+        "category": "Migration & DB",
+        "title": "Rollback migration terakhir",
+        "command": "php artisan migrate:rollback",
+        "description": "AWAS: undo migration terakhir, bisa hilang data kalau method down() tidak ditulis benar oleh developer aplikasi"
+      },
+      {
+        "id": "cs-laravel-migrate-fresh",
+        "group": "Laravel",
+        "category": "Migration & DB",
+        "title": "DROP semua table & migrate ulang",
+        "command": "php artisan migrate:fresh",
+        "description": "DESTRUKTIF — drop SEMUA table lalu migrate dari nol. JANGAN jalankan di akun client tanpa konfirmasi eksplisit + backup terverifikasi"
+      },
+      {
+        "id": "cs-laravel-db-show",
+        "group": "Laravel",
+        "category": "Migration & DB",
+        "title": "Info koneksi DB aktif",
+        "command": "php artisan db:show",
+        "description": "Tampilkan koneksi database yang sedang dipakai app (Laravel 9+) — cross-check dengan config di .env"
+      },
+      {
+        "id": "cs-laravel-chmod",
+        "group": "Laravel",
+        "category": "Permission",
+        "title": "Fix permission storage & cache",
+        "command": "chmod -R 775 storage bootstrap/cache",
+        "description": "Laravel wajib dua folder ini writable oleh web server. Salah permission menghasilkan error yang TERLIHAT seperti masalah DB padahal bukan"
+      },
+      {
+        "id": "cs-laravel-chown",
+        "group": "Laravel",
+        "category": "Permission",
+        "title": "Fix owner storage & cache",
+        "command": "chown -R {cpanel_user}:{cpanel_user} storage bootstrap/cache",
+        "description": "Fix kalau owner folder keliru — sering terjadi habis upload via FTP user lain atau restore backup. Ganti {cpanel_user} dengan username cPanel client"
+      },
+      {
+        "id": "cs-laravel-composer-install",
+        "group": "Laravel",
+        "category": "Dependency",
+        "title": "Install dependency production",
+        "command": "composer install --no-dev --optimize-autoloader",
+        "description": "Install package versi production (skip dev-dependencies), generate autoloader teroptimasi — fix 'Class not found' setelah upload tanpa folder vendor"
+      },
+      {
+        "id": "cs-laravel-dump-autoload",
+        "group": "Laravel",
+        "category": "Dependency",
+        "title": "Regenerate class autoload",
+        "command": "composer dump-autoload",
+        "description": "Fix 'Class not found' setelah ada file class baru ditambah manual (tanpa lewat composer require)"
+      },
+      {
+        "id": "cs-laravel-down",
+        "group": "Laravel",
+        "category": "Maintenance & Queue",
+        "title": "Aktifkan maintenance mode",
+        "command": "php artisan down",
+        "description": "Tampilkan halaman 'coming soon' ke pengunjung — pakai sebelum migrasi besar/perbaikan berisiko"
+      },
+      {
+        "id": "cs-laravel-up",
+        "group": "Laravel",
+        "category": "Maintenance & Queue",
+        "title": "Matikan maintenance mode",
+        "command": "php artisan up",
+        "description": "Kembalikan situs online setelah selesai maintenance"
+      },
+      {
+        "id": "cs-laravel-queue-failed",
+        "group": "Laravel",
+        "category": "Maintenance & Queue",
+        "title": "Lihat failed queue job",
+        "command": "php artisan queue:failed",
+        "description": "Cek job queue yang gagal — relevan untuk kasus 'email tidak terkirim' atau proses background yang tidak jalan"
+      },
+      {
+        "id": "cs-laravel-queue-retry",
+        "group": "Laravel",
+        "category": "Maintenance & Queue",
+        "title": "Retry semua failed job",
+        "command": "php artisan queue:retry all",
+        "description": "Coba ulang semua job yang gagal di queue"
+      },
+      {
+        "id": "cs-laravel-log-tail100",
+        "group": "Laravel",
+        "category": "Log & Debug",
+        "title": "Lihat 100 baris log terakhir",
+        "command": "tail -100 storage/logs/laravel.log",
+        "description": "Titik awal SEMUA diagnosa error 500 Laravel — baca pesan error paling bawah dulu (paling baru)"
+      },
+      {
+        "id": "cs-laravel-log-follow",
+        "group": "Laravel",
+        "category": "Log & Debug",
+        "title": "Pantau log real-time",
+        "command": "tail -f storage/logs/laravel.log",
+        "description": "Ikuti log yang masuk secara live — reproduce error di browser sambil pantau baris baru muncul di sini (kalau Terminal cPanel mendukung proses panjang)"
+      }
+    ]
+  }
+}
