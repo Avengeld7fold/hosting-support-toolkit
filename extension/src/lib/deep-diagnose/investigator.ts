@@ -102,6 +102,7 @@ export async function runInvestigation(
   onStep: (msg: string) => void,
   tick: <T>(label: string, work: Promise<T>) => Promise<T>,
   verified: string[],
+  isCancelled?: () => boolean,
 ): Promise<InvestStep[]> {
   const investigation: InvestStep[] = [];
   const seen = new Set<string>();
@@ -116,6 +117,10 @@ export async function runInvestigation(
   for (let i = 0; i < budget; i++) {
     if (Date.now() > deadline) {
       onStep('⏱ Batas waktu — lanjut ke kesimpulan dengan bukti yang ada');
+      break;
+    }
+    if (isCancelled?.()) {
+      onStep('🛑 Dibatalkan pengguna');
       break;
     }
     const step = await tick(

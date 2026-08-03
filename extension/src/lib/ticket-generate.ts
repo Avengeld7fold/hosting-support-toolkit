@@ -9,6 +9,7 @@ export type TicketTemplateId = 'v1' | 'v2';
 export interface TicketGenerateState {
   status: 'running' | 'done' | 'error';
   startedAt: number;
+  updatedAt?: number;
   tones: string[];
   template: TicketTemplateId;
   result?: { title: string; body: string }[];
@@ -23,22 +24,31 @@ const TASK_MAP: Record<TicketTemplateId, string> = {
 
 export async function runTicketGeneration(transcript: string, tones: string[], template: TicketTemplateId = 'v1'): Promise<void> {
   const startedAt = Date.now();
-  const state: TicketGenerateState = { status: 'running', startedAt, tones, template };
+  const state: TicketGenerateState = { status: 'running', startedAt, updatedAt: startedAt, tones, template };
 
   await storageSet(TICKET_GENERATE_KEY, state);
 
-  const context: { transcript: string; tone?: string[] } = {
-    transcript: sanitizeText(transcript).slice(0, 60_000),
-  };
-  if (tones.length > 0) context.tone = tones;
+  // Jaga worker tetap hidup — sync updatedAt setiap 30s via interval
+  const keepTicking = setInterval(() => {
+    void storageSet(TICKET_GENERATE_KEY, { ...state, updatedAt: Date.now() });
+  }, 30_000);
 
-  const res: AiResult<ExtractedTicket[]> = await askAi(TASK_MAP[template], context, vTickets);
+  try {
+    const context: { transcript: string; tone?: string[] } = {
+      transcript: sanitizeText(transcript).slice(0, 60_000),
+    };
+    if (tones.length > 0) context.tone = tones;
 
-  if (res.ok) {
-    const result = res.data.map((t) => ({ title: t.ticket_title, body: t.body }));
-    await storageSet(TICKET_GENERATE_KEY, { ...state, status: 'done', result });
-  } else {
-    await storageSet(TICKET_GENERATE_KEY, { ...state, status: 'error', error: res.error, raw: res.raw });
+    const res: AiResult<ExtractedTicket[]> = await askAi(TASK_MAP[template], context, vTickets);
+
+    if (res.ok) {
+      const result = res.data.map((t) => ({ title: t.ticket_title, body: t.body }));
+      await storageSet(TICKET_GENERATE_KEY, { status: 'done', startedAt, updatedAt: Date.now(), tones, template, result });
+    } else {
+      await storageSet(TICKET_GENERATE_KEY, { status: 'error', startedAt, updatedAt: Date.now(), tones, template, error: res.error, raw: res.raw });
+    }
+  } finally {
+    clearInterval(keepTicking);
   }
 }
 

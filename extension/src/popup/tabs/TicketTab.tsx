@@ -43,6 +43,8 @@ export default function TicketTab({ settings, setSettings }: Props) {
   const [copiedIdx, setCopiedIdx] = useState<number | null>(null);
 
   const busy = state?.status === 'running';
+  const STALE_TICKET_MS = 300_000; // 5 menit — lebih longgar dari timeout AI (285s backend + margin)
+  const staleRunning = state?.status === 'running' && Date.now() - (state.updatedAt ?? state.startedAt) > STALE_TICKET_MS;
 
   const name = settings.signatureName || '[Nama — isi di Tools → Settings]';
   const role = settings.signatureRole || 'Live Chat Representative';
@@ -170,10 +172,10 @@ export default function TicketTab({ settings, setSettings }: Props) {
       />
 
       <div className="flex items-center gap-2">
-        <button onClick={generate} disabled={busy || !transcript.trim()} className="btn-primary">
-          {busy ? 'Generating… (aman ditutup)' : 'Generate Ticket'}
+        <button onClick={generate} disabled={busy || !transcript.trim() || staleRunning} className="btn-primary">
+          {busy && !staleRunning ? 'Generating… (aman ditutup)' : 'Generate Ticket'}
         </button>
-        {(done || errored) && (
+        {(done || errored || staleRunning) && (
           <button
             onClick={newTicket}
             className="btn-ghost"
@@ -183,7 +185,7 @@ export default function TicketTab({ settings, setSettings }: Props) {
         )}
       </div>
 
-      {busy && (
+      {busy && !staleRunning && (
         <div className="glass-inset p-3 flex items-center gap-2.5">
           <span className="relative flex h-[18px] w-[18px] items-center justify-center rounded-full border border-sky-400/50 bg-sky-500/15">
             <span className="absolute inset-0 animate-ping rounded-full bg-sky-500/20" aria-hidden />
@@ -193,7 +195,18 @@ export default function TicketTab({ settings, setSettings }: Props) {
         </div>
       )}
 
-      {errored && (
+      {staleRunning && (
+        <div className="glass-inset p-3 space-y-2">
+          <p className="text-xs text-amber-400">
+            Generate ticket sebelumnya terputus (service worker mati / timeout). Hasil tidak tersimpan.
+          </p>
+          <button onClick={() => { setState(null); if (hasChromeStorage) chrome.storage.local.remove(TICKET_GENERATE_KEY); }} className="rounded-lg bg-rose-500/20 border border-rose-500/30 px-3 py-1 text-xs font-semibold text-rose-300 hover:bg-rose-500/30 transition-colors">
+            Hapus & Generate Ulang
+          </button>
+        </div>
+      )}
+
+      {errored && !staleRunning && (
         <AiFailure
           error={state?.error ?? 'Gagal'}
           raw={state?.raw ?? ''}

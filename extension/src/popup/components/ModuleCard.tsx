@@ -11,6 +11,7 @@ import {
 } from '../../lib/dns-propagation';
 import { lookupIp, type IpGeo } from '../../lib/ip-geo';
 import { storageGet, storageSet } from '../../lib/storage';
+import CardBoundary from './CardBoundary';
 import Icon, { type IconName } from './Icon';
 import { sslLabsAnalyze, type SslLabsStatus } from '../../modules/ssl';
 import type {
@@ -66,7 +67,7 @@ export default function ModuleCard({ title, note, tooltip, result, domain, sessi
           {result.summary}
         </p>
         {result.error && <p className="break-all text-xs text-slate-500">{result.error}</p>}
-        {renderDetail(result, domain, sessionId)}
+        <CardBoundary>{renderDetail(result, domain, sessionId)}</CardBoundary>
         {note && <p className="text-[10px] text-slate-600">{note}</p>}
       </div>
     </section>
@@ -321,7 +322,7 @@ function DnsPropagationChecker({ domain, d, sessionId }: { domain: string; d: Dn
       .filter(Boolean);
     try {
       // Default nilai diharapkan = record hasil scan (tipe sama) bila kosong
-      const fallback = d.records.filter((r) => r.type === type).map((r) => r.data);
+      const fallback = (d.records ?? []).filter((r) => r.type === type).map((r) => r.data);
       const want = exp.length ? exp : fallback;
       // A/AAAA → check-host.net (20 negara nyata). Tipe lain → multi-resolver DoH.
       const res =
@@ -912,10 +913,10 @@ function DnsView({ d, domain, sessionId }: { d: DnsDetail; domain: string; sessi
         {subTab === 'records' && (
           <div className="space-y-2">
             <RegistrationBanner d={d} />
-            {d.records.length > 0 && (
+            {(d.records?.length ?? 0) > 0 && (
               <table className="w-full text-left">
                 <tbody>
-                  {d.records.map((r, i) => (
+                  {(d.records ?? []).map((r, i) => (
                     <tr key={i} className="border-t border-white/[0.06] first:border-t-0">
                       <td className="w-14 py-1 pr-2 font-semibold text-slate-400">{r.type}</td>
                       <td className="break-all py-1 pr-2 font-mono text-slate-200">{r.data}</td>
@@ -1525,16 +1526,16 @@ function EmailView({ d }: { d: EmailDetail }) {
   return (
     <div className="space-y-1 text-xs">
       <Row label="Provider">{d.provider ?? <span className="text-slate-500">tidak dikenali dari MX</span>}</Row>
-      {d.mx.length > 0 && (
+      {(d.mx?.length ?? 0) > 0 && (
         <Row label="MX">
-          <span className="break-all font-mono">{d.mx.map((m) => `${m.pref} ${m.host}`).join(' • ')}</span>
+          <span className="break-all font-mono">{(d.mx ?? []).map((m) => `${m.pref} ${m.host}`).join(' • ')}</span>
         </Row>
       )}
       <Row label="SPF">
         {d.spf ? <span className="break-all font-mono">{d.spf}</span> : <span className="text-amber-400">tidak ada</span>}
       </Row>
       <Row label="DKIM">
-        {d.dkim.map((k) => (
+        {(d.dkim ?? []).map((k) => (
           <span key={k.selector} className={`mr-2 inline-flex items-center gap-1 ${k.found ? 'text-emerald-400' : 'text-slate-500'}`}>
             {k.selector} <Icon name={k.found ? 'check' : 'xmark'} size={11} />
           </span>
@@ -1567,10 +1568,10 @@ function EmailView({ d }: { d: EmailDetail }) {
         host {presence(d.autodiscoverHost)} • SRV {presence(d.autodiscoverSrv)}
       </Row>
       <PortRows ports={d.ports} />
-      {d.blacklists.length > 0 && (
+      {(d.blacklists?.length ?? 0) > 0 && (
         <div className="space-y-1 glass-inset p-2">
           <p className="font-semibold text-slate-400">Blacklist IP mail server (DNSBL)</p>
-          {d.blacklists.map((b) => (
+          {(d.blacklists ?? []).map((b) => (
             <p key={b.zone} className="flex items-center gap-2">
               <span
                 className={`inline-block h-1.5 w-1.5 shrink-0 rounded-full ${
@@ -1821,16 +1822,16 @@ function ServerView({ d }: { d: ServerDetail }) {
           <span className="font-mono">{d.ip}</span>
         </Row>
       )}
-      {d.timings.map((t) => (
+      {(d.timings ?? []).map((t) => (
         <Row key={t.label} label={t.label}>
           {t.ms !== null ? `${t.ms} ms` : <span className="text-rose-400">gagal</span>}
         </Row>
       ))}
       <PortRows ports={d.ports} />
-      {d.blacklists.length > 0 && (
+      {(d.blacklists?.length ?? 0) > 0 && (
         <div className="space-y-1 glass-inset p-2">
           <p className="font-semibold text-slate-400">Blacklist IP (DNSBL)</p>
-          {d.blacklists.map((b) => (
+          {(d.blacklists ?? []).map((b) => (
             <p key={b.zone} className="flex items-center gap-2">
               <span
                 className={`inline-block h-1.5 w-1.5 shrink-0 rounded-full ${
@@ -1854,7 +1855,7 @@ function ServerView({ d }: { d: ServerDetail }) {
 function DownView({ d }: { d: DownDetail }) {
   return (
     <div className="space-y-1 text-xs">
-      {d.nodes.map((n) => (
+      {(d.nodes ?? []).map((n) => (
         <p key={n.node} className="flex items-center gap-2">
           <span
             className={`inline-block h-1.5 w-1.5 shrink-0 rounded-full ${n.ok ? 'bg-emerald-500' : 'bg-rose-500'}`}

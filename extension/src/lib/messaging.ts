@@ -1,6 +1,6 @@
 import type { AccountScanState, RedirectTrace, ScanResults } from '../types';
 import { executeAccountScan } from './account-scan';
-import { markChainStart, runDeepDiagnose } from './deep-diagnose';
+import { defaultRunner, markChainStart, runDeepDiagnose } from './deep-diagnose';
 import { cancelScan, executeScan } from './scan-engine';
 
 const inExtension = typeof chrome !== 'undefined' && !!chrome.runtime?.id;
@@ -64,6 +64,15 @@ export function requestScanAndDiagnose(domain: string): void {
     return;
   }
   void chrome.runtime.sendMessage({ type: 'start-scan-diagnose', domain }).catch(() => {});
+}
+
+/** Batalkan Deep Diagnose yang sedang berjalan — kirim ke background worker. */
+export function requestCancelDeepDiagnose(domain: string): void {
+  if (!inExtension) {
+    defaultRunner.cancel(domain);
+    return;
+  }
+  void chrome.runtime.sendMessage({ type: 'cancel-deep-diagnose', domain }).catch(() => {});
 }
 
 export interface InspectTarget {

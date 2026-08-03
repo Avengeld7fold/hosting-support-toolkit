@@ -3,7 +3,9 @@
     "allow": [
       "Shell(git:*)",
       "Shell(rm:*)",
-      "Shell(cd /Users/erwin.arifin/Documents/hosting-support-toolkit && git init && git add -A && git commit -F - <<'EOF' chore: snapshot awal — backup seluruh project Co-authored-by: CommandCodeBot <noreply@commandcode.ai> EOF)"
+      "Shell(cd /Users/erwin.arifin/Documents/hosting-support-toolkit && git init && git add -A && git commit -F - <<'EOF' chore: snapshot awal — backup seluruh project Co-authored-by: CommandCodeBot <noreply@commandcode.ai> EOF)",
+      "Shell(ssh -T git@github.com 2>&1)",
+      "Shell(npm:*)"
     ],
     "deny": [],
     "defaultMode": "default"

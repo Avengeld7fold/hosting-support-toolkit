@@ -166,6 +166,7 @@ export class DiagnoseRunner {
     const run: DiagnoseRun = { domain, status: 'running', at: startedAt, updatedAt: startedAt, steps: [] };
 
     const persistRun = () => {
+      if (this.cancelled.has(domain)) return; // cancel() sudah tulis status error — jangan timpa
       run.updatedAt = Date.now();
       return this.deps.storage.set(deepDiagnoseKey(domain), JSON.parse(JSON.stringify(run)) as DiagnoseRun);
     };
@@ -618,7 +619,7 @@ export class DiagnoseRunner {
         const budget = confirmedFiles.length ? 0 : hasStrongFinding(verified) ? BUDGET_CONFIRM : BUDGET_FULL;
         const inv = await runInvestigation(
           this.deps, session, domain, site.docroot, budget, deadline,
-          stepEvidence, onStep, tick, verified,
+          stepEvidence, onStep, tick, verified, isCancelled,
         );
         investigation.push(...inv);
       }
@@ -668,6 +669,13 @@ export class DiagnoseRunner {
       tick,
       isCancelled,
     );
+
+    if (res.ok === false && res.error === 'Diagnosis dibatalkan') {
+      run.status = 'error' as const;
+      run.error = res.error;
+      await persistRun();
+      return res;
+    }
 
     run.at = Date.now();
     if (res.ok) {

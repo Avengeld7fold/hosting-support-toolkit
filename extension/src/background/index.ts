@@ -1,5 +1,5 @@
 import { executeAccountScan } from '../lib/account-scan';
-import { markChainStart, runDeepDiagnose } from '../lib/deep-diagnose';
+import { defaultRunner, markChainStart, runDeepDiagnose } from '../lib/deep-diagnose';
 import { executeInspect } from '../lib/inspect';
 import { runPageSpeed } from '../lib/pagespeed';
 import { traceRedirectsViaWebRequest } from '../lib/redirect-trace';
@@ -11,13 +11,14 @@ import type { RedirectTrace } from '../types';
 // Deep Diagnose yang sedang berjalan — duplikat start untuk domain sama diabaikan
 const diagnosing = new Set<string>();
 const pagespeedRunning = new Set<string>(); // domain:strategy
+let ticketRunning = 0; // count ticket generation agar keepalive tidak membunuh worker
 
 // MV3 membunuh service worker yang "idle" — menunggu jawaban AI yang lama
 // terhitung idle → run tergantung 'running' selamanya (bug stuck 10+ menit).
 // Panggilan API extension tiap 20 dtk me-reset idle timer selama ada run aktif.
 let keepaliveTimer: ReturnType<typeof setInterval> | null = null;
 function syncKeepalive() {
-  const active = diagnosing.size > 0 || pagespeedRunning.size > 0;
+  const active = diagnosing.size > 0 || pagespeedRunning.size > 0 || ticketRunning > 0;
   if (active && keepaliveTimer === null) {
     keepaliveTimer = setInterval(() => void chrome.runtime.getPlatformInfo(), 20_000);
   } else if (!active && keepaliveTimer !== null) {
@@ -90,6 +91,13 @@ chrome.runtime.onMessage.addListener(
       sendResponse({ ok: true });
       return false;
     }
+    if (message?.type === 'cancel-deep-diagnose' && typeof message.domain === 'string') {
+      defaultRunner.cancel(message.domain);
+      diagnosing.delete(message.domain);
+      syncKeepalive();
+      sendResponse({ ok: true });
+      return false;
+    }
     if (message?.type === 'start-inspect' && typeof message.url === 'string') {
       const openNewTab = message.openNewTab === true;
       const reload = message.reload === true;
@@ -132,7 +140,13 @@ chrome.runtime.onMessage.addListener(
       return true;
     }
     if (message?.type === 'generate-ticket' && typeof message.transcript === 'string') {
-      void runTicketGeneration(message.transcript, Array.isArray(message.tones) ? message.tones : [], message.template === 'v2' ? 'v2' : 'v1');
+      ticketRunning++;
+      syncKeepalive();
+      void runTicketGeneration(message.transcript, Array.isArray(message.tones) ? message.tones : [], message.template === 'v2' ? 'v2' : 'v1')
+        .finally(() => {
+          ticketRunning = Math.max(0, ticketRunning - 1);
+          syncKeepalive();
+        });
       sendResponse({ ok: true });
       return false;
     }
@@ -152,7 +166,10 @@ chrome.commands.onCommand.addListener((command) => {
 });
 
 
+let snippingLock = false;
 async function startQuickSnipping(): Promise<void> {
+  if (snippingLock) return;
+  snippingLock = true;
   try {
     const tabs = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
     const activeTab = tabs[0] ?? (await chrome.tabs.query({ active: true, currentWindow: true }))[0];
@@ -160,9 +177,15 @@ async function startQuickSnipping(): Promise<void> {
     if (!/^https?:\/\//i.test(activeTab.url)) return;
 
     const dataUrl = await chrome.tabs.captureVisibleTab(activeTab.windowId ?? undefined, { format: 'png' });
-    await chrome.tabs.sendMessage(activeTab.id, { type: 'start-quick-snipping', dataUrl });
+    await chrome.tabs.sendMessage(activeTab.id, { type: 'start-quick-snipping', dataUrl }).catch(() => {
+      // Content script belum siap di tab ini — abaikan, bukan error
+    });
   } catch (e) {
+    if (e instanceof Error && e.message.includes('MAX_CAPTURE_VISIBLE_TAB_CALLS_PER_SECOND')) return;
     console.error('Failed to trigger quick snipping:', e);
+  } finally {
+    // Lepas lock setelah 1.5 detik (lebih longgar dari rate limit Chrome 1/s)
+    setTimeout(() => { snippingLock = false; }, 1500);
   }
 }
 

@@ -28,7 +28,7 @@ export default function TagMultiSelect({ value, onChange, presets, placeholder =
     <div className="space-y-2">
       <div
         className="flex min-h-[42px] flex-wrap items-center gap-1.5 rounded-lg border border-white/10 bg-slate-950/40 px-2 py-1.5"
-        onClick={() => setOpen(true)}
+        onClick={() => setOpen((o) => !o)}
       >
         {value.length === 0 && <span className="px-1 text-xs text-slate-500">{placeholder}</span>}
         {value.map((tag) => (

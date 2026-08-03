@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { deepDiagnoseKey, defaultRunner, normalizeRun, type DiagnoseRun } from '../../lib/deep-diagnose';
 import { normalizeDomain } from '../../lib/domain';
 import { ACCOUNT_SCAN_KEY } from '../../lib/account-scan';
-import { getActiveTab, requestAccountScan, requestDeepDiagnose, requestScanAndDiagnose, type InspectTarget } from '../../lib/messaging';
+import { getActiveTab, requestAccountScan, requestCancelDeepDiagnose, requestDeepDiagnose, requestScanAndDiagnose, type InspectTarget } from '../../lib/messaging';
 import { storageGet } from '../../lib/storage';
 import { findSessionForDomain, uapi, UapiError, RELOGIN_MSG } from '../../lib/uapi-client';
 import { TIER2_MODULES } from '../../modules/tier2';
@@ -134,12 +134,19 @@ function DeepDiagnosePanel({ target }: { target: InspectTarget | null }) {
     setRun(null);
   };
 
+  const handleStop = () => {
+    if (!domain) return;
+    void requestCancelDeepDiagnose(domain);
+    // Optimistic — storage akan di-update oleh runner.cancel() via listener
+    setRun((prev) => prev ? { ...prev, status: 'error', error: 'Diagnosis dibatalkan oleh pengguna' } : null);
+  };
+
   const patches = result?.codePatches ?? [];
   const patchText = patches
     .map((p) =>
       p.action === 'insert_after'
-        ? `Patch ${p.file}${p.line ? `:${p.line}` : ''} (SISIPKAN kode hilang setelah baris anchor):\n  ${p.anchor ?? ''}\n+ ${p.after}${p.note ? `\n(${p.note})` : ''}`
-        : `Patch ${p.file}${p.line ? `:${p.line}` : ''}:\n- SALAH : ${p.before ?? ''}\n+ BENAR : ${p.after}${p.note ? `\n(${p.note})` : ''}`,
+        ? `Patch ${p.file}${p.line ? `:${p.line}` : ''} — SISIPKAN kode hilang setelah baris:\n  ${p.anchor ?? ''}\n↓↓↓ Tambahkan kode berikut:\n${p.after}${p.note ? `\n(${p.note})` : ''}`
+        : `Patch ${p.file}${p.line ? `:${p.line}` : ''} — GANTI baris:\nKODE SALAH (hapus):\n${p.before ?? ''}\n↓↓↓ GANTI DENGAN:\n${p.after}${p.note ? `\n(${p.note})` : ''}`,
     )
     .join('\n\n');
   const copyText = result
@@ -170,9 +177,15 @@ function DeepDiagnosePanel({ target }: { target: InspectTarget | null }) {
         )}
 
         <div className="flex flex-wrap items-center gap-2">
-          <button onClick={scanDiagnose} disabled={busy || !domain || hasSession === false} className="btn-primary">
-            {busy ? 'Menganalisis… (aman ditutup)' : stale ? 'Jalankan ulang' : 'Scan + Diagnose'}
-          </button>
+          {busy ? (
+            <button onClick={handleStop} className="rounded-lg bg-rose-500/20 border border-rose-500/30 px-4 py-1.5 text-xs font-semibold text-rose-300 hover:bg-rose-500/30 transition-colors">
+              Hentikan Analisa
+            </button>
+          ) : (
+            <button onClick={scanDiagnose} disabled={!domain || hasSession === false} className="btn-primary">
+              {stale ? 'Jalankan ulang' : 'Scan + Diagnose'}
+            </button>
+          )}
           <button
             onClick={diagnose}
             disabled={busy || !domain}
@@ -274,14 +287,11 @@ function DeepDiagnosePanel({ target }: { target: InspectTarget | null }) {
                 )}
                 {p.before && (
                   <pre className="overflow-x-auto rounded bg-rose-950/40 p-1.5 font-mono text-[11px] leading-relaxed text-rose-300">
-                    {`- ${p.before}`}
+                    {p.before}
                   </pre>
                 )}
                 <pre className="overflow-x-auto rounded bg-emerald-950/40 p-1.5 font-mono text-[11px] leading-relaxed text-emerald-300">
-                  {p.after
-                    .split('\n')
-                    .map((l) => `+ ${l}`)
-                    .join('\n')}
+                  {p.after}
                 </pre>
                 {p.note && <p className="text-[11px] text-slate-500">{p.note}</p>}
                 <CopyButton small label="Copy kode" text={p.after} />
@@ -290,13 +300,49 @@ function DeepDiagnosePanel({ target }: { target: InspectTarget | null }) {
 
             {result.fixSteps.length > 0 && (
               <div>
-                <p className="mb-0.5 text-[11px] font-semibold uppercase tracking-wide text-slate-400">
+                <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-slate-400">
                   Langkah perbaikan
                 </p>
-                <ol className="list-inside list-decimal space-y-0.5 text-slate-300">
-                  {result.fixSteps.map((s, i) => (
-                    <li key={i}>{s}</li>
-                  ))}
+                <ol className="space-y-3">
+                  {result.fixSteps.map((s, i) => {
+                    const lines = s.split('\n');
+                    const narrationLines: string[] = [];
+                    const codeLines: string[] = [];
+                    let inCode = false;
+                    for (const line of lines) {
+                      if (/^(```|\$|wp |php |composer |artisan |npm |npx |git |mysql |curl |wget |chmod |chown |cp |mv |rm |sed |awk |grep )/.test(line) || line.startsWith('  ') || line.startsWith('\t')) {
+                        inCode = true;
+                      }
+                      if (inCode) {
+                        codeLines.push(line);
+                      } else {
+                        narrationLines.push(line);
+                      }
+                    }
+                    const narration = narrationLines.join('\n').trim();
+                    const code = codeLines.join('\n').trim();
+                    return (
+                      <li key={i} className="rounded-lg border border-white/[0.05] bg-slate-950/30">
+                        <div className="flex items-start gap-2 px-2.5 pt-2.5 pb-1.5">
+                          <span className="mt-px flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full bg-sky-500/15 text-[10px] font-bold text-sky-300">{i + 1}</span>
+                          <div className="flex-1 min-w-0">
+                            {narration && (
+                              <p className="text-[11px] leading-relaxed text-slate-200">{narration}</p>
+                            )}
+                            {code && (
+                              <pre className="mt-1.5 overflow-x-auto rounded bg-slate-900/80 p-2 font-mono text-[11px] leading-relaxed text-slate-200">
+                                {code}
+                              </pre>
+                            )}
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-1.5 border-t border-white/[0.04] px-2.5 py-1.5">
+                          <CopyButton small label="Copy langkah" text={s} />
+                          {code && <CopyButton small label="Copy kode saja" text={code} />}
+                        </div>
+                      </li>
+                    );
+                  })}
                 </ol>
               </div>
             )}
