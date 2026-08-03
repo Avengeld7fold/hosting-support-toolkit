@@ -1,5 +1,5 @@
 import { Hono } from 'hono';
-import { validateUrl } from '../middleware/validate';
+import { isBlockedHost, validateUrl } from '../middleware/validate';
 
 // GET /api/trace?url= — telusuri redirect hop-per-hop (301/302/307/308).
 // Browser menyembunyikan Location saat redirect:'manual' (opaqueredirect),
@@ -40,7 +40,14 @@ app.get('/', async (c) => {
     if (res.status < 300 || res.status >= 400) break;
     const loc = res.headers.get('location');
     if (!loc) break;
-    const next = new URL(loc, current).toString();
+    const nextUrl = new URL(loc, current);
+    // Redirect bisa mengarahkan kita ke host internal — guard di awal saja
+    // tidak cukup, tiap hop wajib dicek ulang.
+    if (isBlockedHost(nextUrl.hostname)) {
+      error = 'Redirect menuju host internal — dihentikan';
+      break;
+    }
+    const next = nextUrl.toString();
     if (hops.some((h) => h.url === next)) {
       loop = true;
       break;

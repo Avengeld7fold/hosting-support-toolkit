@@ -1,5 +1,6 @@
 import { connect } from 'cloudflare:sockets';
 import { Hono } from 'hono';
+import { BLOCKED_HOSTS } from '../middleware/validate';
 
 // POST /api/port-check  body: { host, port }
 // return: { open: boolean, latency_ms: number | null, error?: string }
@@ -7,8 +8,6 @@ import { Hono } from 'hono';
 
 const app = new Hono();
 
-// Tolak target internal — worker publik, jangan jadi proxy SSRF.
-const BLOCKED_HOSTS = /^(localhost$|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|169\.254\.|0\.)/i;
 // Cloudflare Workers memblokir koneksi keluar ke port 25 (anti-spam).
 const WORKER_BLOCKED_PORTS = new Map([[25, 'Port 25 diblokir Cloudflare Workers — cek SMTP pakai 465/587']]);
 

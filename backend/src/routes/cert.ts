@@ -1,5 +1,6 @@
 import { connect } from 'cloudflare:sockets';
 import { Hono } from 'hono';
+import { isBlockedHost } from '../middleware/validate';
 
 // GET /api/cert?host=&port=443 — cert LIVE dari server (bukan riwayat CT log).
 // Trik: TLS 1.2 mengirim pesan Certificate dalam CLEARTEXT saat handshake. Kita
@@ -260,6 +261,9 @@ app.get('/', async (c) => {
   const port = Number(c.req.query('port') ?? '443') || 443;
   if (!host || host.length > 253 || !/^[a-z0-9.-]+$/.test(host) || !host.includes('.')) {
     return c.json({ ok: false, error: 'Query ?host= tidak valid' }, 400);
+  }
+  if (isBlockedHost(host)) {
+    return c.json({ ok: false, error: 'Host internal/loopback tidak diizinkan' }, 400);
   }
   try {
     const cert = await fetchLiveCert(host, port);
