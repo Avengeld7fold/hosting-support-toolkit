@@ -133,6 +133,23 @@ export const vDeepDiagnose = (x: unknown): DeepDiagnosis | null => {
   };
 };
 
+export interface Translation {
+  translated: string;
+  detected_source: string;
+  same_language: boolean;
+  note: string;
+}
+
+export const vTranslation = (x: unknown): Translation | null =>
+  isObj(x) && s(x.translated) && x.translated.trim() !== ''
+    ? {
+        translated: x.translated,
+        detected_source: s(x.detected_source) ? x.detected_source : '—',
+        same_language: x.same_language === true,
+        note: s(x.note) ? x.note : '',
+      }
+    : null;
+
 export interface LogTranslation {
   explanation: string;
   probable_cause: string;

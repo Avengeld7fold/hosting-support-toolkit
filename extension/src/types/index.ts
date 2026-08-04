@@ -232,6 +232,9 @@ export interface Settings {
   pagespeedApiKey?: string;
   reduceTransparency?: boolean;
   ticketTones?: string[]; // tone/style AI untuk generate ticket (multi-select, persist)
+  // Translator CS: bahasa tujuan tetap (sumber dideteksi otomatis) + tone default
+  translateTarget?: string; // kode bahasa, mis. 'id' | 'en'
+  translateTone?: string; // 'sopan' | 'friendly' | 'empati' | 'teknis'
 }
 
 // ---- Modul 19 — Console & Network Inspector (chrome.debugger, Fase 5) ----

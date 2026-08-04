@@ -10,11 +10,13 @@ import ReferenceTab from './tabs/ReferenceTab';
 import ScanTab from './tabs/ScanTab';
 import TicketTab from './tabs/TicketTab';
 import ToolsTab from './tabs/ToolsTab';
+import TranslateTab from './tabs/TranslateTab';
 
 const TABS = [
   { id: 'scan', label: 'Scan' },
   { id: 'inspect', label: 'Inspect' },
   { id: 'ticket', label: 'Ticket' },
+  { id: 'translate', label: 'Translate' },
   { id: 'reference', label: 'Reference' },
   { id: 'tools', label: 'Tools' },
 ] as const;
@@ -147,6 +149,7 @@ export default function App() {
             {tab === 'inspect' && <InspectTab />}
             {tab === 'ticket' && <TicketTab settings={settings} setSettings={setSettings} />}
             {tab === 'reference' && <ReferenceTab lastDomain={activeDomain} />}
+            {tab === 'translate' && <TranslateTab settings={settings} setSettings={setSettings} />}
             {tab === 'tools' && <ToolsTab settings={settings} setSettings={setSettings} />}
           </>
         )}

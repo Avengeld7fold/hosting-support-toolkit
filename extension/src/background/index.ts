@@ -166,7 +166,21 @@ chrome.commands.onCommand.addListener((command) => {
   if (command === 'take-screenshot') {
     void startQuickSnipping();
   }
+  if (command === 'translate-selection') {
+    void relayToActiveTab({ type: 'translate-selection' });
+  }
 });
+
+/** Teruskan perintah ke content script tab aktif (seleksi teks ada di sana). */
+async function relayToActiveTab(message: { type: string }): Promise<void> {
+  try {
+    const [tab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
+    if (!tab?.id || !tab.url || !/^https?:\/\//i.test(tab.url)) return;
+    await chrome.tabs.sendMessage(tab.id, message);
+  } catch {
+    // Tab belum punya content script (mis. dibuka sebelum extension di-reload)
+  }
+}
 
 
 let snippingLock = false;

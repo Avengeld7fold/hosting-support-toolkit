@@ -43,7 +43,7 @@ export default defineManifest({
     {
       // Bubble pemicu Picture-in-Picture & Snipping Screenshot Tool overlay.
       matches: ['http://*/*', 'https://*/*'],
-      js: ['src/content-scripts/bubble.ts', 'src/content-scripts/snipper.ts'],
+      js: ['src/content-scripts/bubble.ts', 'src/content-scripts/snipper.ts', 'src/content-scripts/translator.ts'],
       run_at: 'document_idle',
     },
   ],
@@ -58,6 +58,13 @@ export default defineManifest({
         mac: 'Command+Shift+S',
       },
       description: 'Snipping Screenshot — pilih area di halaman',
+    },
+    'translate-selection': {
+      // Cmd+Shift+T TIDAK BISA dipakai — itu shortcut bawaan Chrome (buka tab
+      // tertutup) dan tak bisa ditimpa extension. Y dipilih karena bebas;
+      // user boleh remap di chrome://extensions/shortcuts.
+      suggested_key: { default: 'Ctrl+Shift+Y', mac: 'Command+Shift+Y' },
+      description: 'Terjemahkan teks yang diblok → salin ke clipboard',
     },
   },
   // Popup HTML harus bisa dimuat di iframe dalam jendela Document PiP.
