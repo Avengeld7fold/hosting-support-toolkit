@@ -28,11 +28,18 @@ interface FailureProps {
 export function AiFailure({ error, raw, busy, onRetry }: FailureProps) {
   return (
     <div className="space-y-2 rounded-md border border-rose-900 bg-rose-950/30 p-2">
-      <p className="text-xs text-rose-300">{error}</p>
+      <p className="text-xs leading-relaxed text-rose-300">{error}</p>
+      {/* Dulu JSON mentah ditumpahkan langsung — tak terbaca & menutup pesan
+          errornya. Sekarang dilipat, hanya dibuka saat perlu menelusuri. */}
       {raw && (
-        <pre className="max-h-40 overflow-auto whitespace-pre-wrap rounded bg-slate-950 p-2 font-mono text-[10px] text-slate-400">
-          {raw}
-        </pre>
+        <details>
+          <summary className="cursor-pointer select-none text-[11px] text-rose-400/80 hover:text-rose-300">
+            Lihat balasan mentah AI ({raw.length.toLocaleString('id-ID')} karakter)
+          </summary>
+          <pre className="mt-1.5 max-h-40 overflow-auto whitespace-pre-wrap rounded bg-slate-950 p-2 font-mono text-[10px] text-slate-400">
+            {raw}
+          </pre>
+        </details>
       )}
       <button
         onClick={onRetry}

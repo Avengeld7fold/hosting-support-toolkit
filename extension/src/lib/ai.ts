@@ -97,8 +97,22 @@ export interface DeepDiagnosis {
   need_escalation: boolean;
 }
 
+/** Ubah apa pun jadi daftar string — model kadang menulis evidence sebagai
+ *  objek {file, reason} alih-alih string; dulu itu membuang SELURUH jawaban. */
+const toStrArr = (x: unknown): string[] =>
+  Array.isArray(x)
+    ? x
+        .map((i) =>
+          s(i) ? i : isObj(i) ? Object.values(i).filter(s).join(' — ') || JSON.stringify(i) : String(i),
+        )
+        .filter((v) => v.trim() !== '')
+    : [];
+
 export const vDeepDiagnose = (x: unknown): DeepDiagnosis | null => {
-  if (!isObj(x) || !s(x.diagnosis) || !strArr(x.evidence) || !s(x.suggested_fix)) return null;
+  // HANYA diagnosis yang wajib. Sisanya di-coerce/di-default: menolak total
+  // karena satu field pelengkap berarti membuang analisa yang sudah benar dan
+  // menampilkan JSON mentah ke teknisi (kasus nyata: Magento 503).
+  if (!isObj(x) || !s(x.diagnosis) || x.diagnosis.trim() === '') return null;
   const loc = isObj(x.root_location) ? x.root_location : {};
   const rawPatches = Array.isArray(x.code_patches) ? x.code_patches : x.code_patch ? [x.code_patch] : [];
   const codePatches = rawPatches.map(vPatch).filter((p): p is CodePatch => p !== null).slice(0, 4);
@@ -108,10 +122,12 @@ export const vDeepDiagnose = (x: unknown): DeepDiagnosis | null => {
       file: s(loc.file) && loc.file ? loc.file : null,
       line: typeof loc.line === 'number' ? loc.line : null,
     },
-    evidence: x.evidence,
+    evidence: toStrArr(x.evidence),
     confidence: conf(x.confidence),
-    suggested_fix: x.suggested_fix,
-    fixSteps: strArr(x.fix_steps) ? x.fix_steps : [],
+    suggested_fix: s(x.suggested_fix) && x.suggested_fix.trim() !== ''
+      ? x.suggested_fix
+      : (toStrArr(x.fix_steps)[0] ?? 'Lihat langkah perbaikan & bukti di bawah.'),
+    fixSteps: toStrArr(x.fix_steps),
     codePatches,
     need_escalation: x.need_escalation === true,
   };

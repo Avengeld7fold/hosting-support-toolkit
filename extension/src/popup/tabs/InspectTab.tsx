@@ -348,8 +348,9 @@ function DeepDiagnosePanel({ target }: { target: InspectTarget | null }) {
             )}
 
             {result.need_escalation && (
-              <p className="rounded border border-rose-900 bg-rose-950/40 p-1.5 text-rose-300">
-                Perlu eskalasi (di luar akses staff) — kompilasi ke Escalation Report.
+              <p className="rounded border border-rose-900 bg-rose-950/40 p-1.5 leading-relaxed text-rose-300">
+                Perlu eskalasi — perbaikannya di luar akses staff/cPanel (butuh root/NOC). Salin diagnosis &amp;
+                langkah di atas ke tiket NOC.
               </p>
             )}
             {!busy && steps.length > 0 && (
