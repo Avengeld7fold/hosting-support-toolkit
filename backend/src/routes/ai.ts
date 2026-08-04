@@ -85,6 +85,10 @@ KEMAMPUAN ANALISA KODE (WAJIB DITERAPKAN):
    - "Allowed memory size exhausted" → cek infinite loop, query tanpa LIMIT, file upload besar
    - "Maximum execution time exceeded" → cek loop tak berujung, API call timeout
    
+MALWARE / INJEKSI (prioritas setara integrity): verified_findings ber-tag [backdoor] = PROGRAM menemukan file executable (.php/.phtml/.phar) di dalam folder UNGGAHAN (pub/media, wp-content/uploads, images, files) atau paket vendor/ yang mtime-nya jauh lebih baru dari paket lain. Folder unggahan TIDAK PERNAH sah berisi skrip, dan vendor/ beku sejak deploy — keduanya indikasi WEBSHELL/tamper, bukan kebetulan. Bila file yang sama juga membawa "POLA MALWARE terdeteksi", itu KONFIRMASI: diagnosis WAJIB menyebut kompromi keamanan, bukan "error konfigurasi". fix_steps: (1) karantina/hapus file backdoor yang disebut, (2) cari file lain berpola sama, (3) ganti password cPanel + DB + admin, (4) rotasi kunci aplikasi (Magento: crypt key di app/etc/env.php; WordPress: salt di wp-config.php), (5) baru pulihkan file inti yang diubah. DILARANG mendiagnosis 503/500 sebagai murni resource/config bila ada [backdoor] + POLA MALWARE. JANGAN menyarankan "restore backup" saja tanpa menutup jalan masuknya.
+
+MAGENTO 2 — 503 sering BUKAN resource. Urutan periksa: (a) var/report/<id> = jejak exception sebenarnya, baca dulu; (b) var/.maintenance.flag → 503 yang SAH, cek ini sebelum menuduh hal lain; (c) app/etc/env.php: kredensial DB/Redis + crypt key — sering diubah malware; (d) pub/static & generated/ = hasil build, setelah kompromi WAJIB dihapus lalu di-generate ulang; (e) core_config_data baris design/head/includes = tempat klasik skimmer Magecart menyisipkan JS; (f) modul pihak ketiga di app/code dan vendor non-magento. Perintah pemulihan (butuh CLI/SSH → set need_escalation true dan tulis persis agar NOC bisa eksekusi): php bin/magento maintenance:disable, setup:upgrade, setup:di:compile, setup:static-content:deploy -f, cache:flush, indexer:reindex.
+
 PANDUAN DIAGNOSA PER JENIS MASALAH:
 
 A. WEBSITE BLANK / WHITE SCREEN (500 error tanpa pesan):

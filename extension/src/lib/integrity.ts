@@ -11,7 +11,7 @@ import { md5 } from './md5';
 
 export type ReadFn = (relPath: string) => Promise<string | null>;
 
-export type Framework = 'wordpress' | 'codeigniter3' | 'codeigniter4' | 'laravel';
+export type Framework = 'wordpress' | 'codeigniter3' | 'codeigniter4' | 'laravel' | 'magento2';
 
 export interface StackInfo {
   framework: Framework | null;
@@ -100,6 +100,21 @@ export async function detectStack(read: ReadFn): Promise<StackInfo> {
   if (ci4) {
     return { framework: 'codeigniter4', version: CI_VER.exec(ci4)?.[1] ?? null };
   }
+  // Magento 2 — versi dari composer.json/lock (magento/product-community-edition)
+  // atau composer.json milik framework-nya. Dicek SEBELUM Laravel karena
+  // Magento juga punya composer.lock yang bisa menyesatkan.
+  const magentoMarker = await read('app/etc/di.xml');
+  if (magentoMarker) {
+    const cj = (await read('composer.json')) ?? '';
+    const cl = (await read('composer.lock')) ?? '';
+    const fw = (await read('vendor/magento/framework/composer.json')) ?? '';
+    const v =
+      /magento\/product-(?:community|enterprise)-edition["']?\s*:\s*["']?v?([0-9]+\.[0-9]+\.[0-9]+)/i.exec(cj + cl)?.[1] ??
+      /"version"\s*:\s*"v?([0-9]+\.[0-9]+\.[0-9]+)/i.exec(fw)?.[1] ??
+      null;
+    return { framework: 'magento2', version: v };
+  }
+
   // Laravel — versi dari composer.lock (laravel/framework) atau Application.php
   const lock = await read('composer.lock');
   if (lock && /laravel\/framework/.test(lock)) {
@@ -121,6 +136,12 @@ export function isCoreFile(fw: Framework, rel: string): boolean {
   if (fw === 'wordpress') return !/^wp-content\//i.test(rel) && /\.php$/i.test(rel);
   if (fw === 'codeigniter3' || fw === 'codeigniter4') return /^system\//i.test(rel);
   if (fw === 'laravel') return /^vendor\/laravel\/framework\/src\//i.test(rel);
+  // Magento: kode inti ada di vendor/magento/** dan beberapa entry point root.
+  // pub/static & generated/ SENGAJA tidak dihitung inti — isinya hasil build,
+  // tak ada padanannya di repo (dibanding di sana = false positive massal).
+  if (fw === 'magento2') {
+    return /^vendor\/magento\/[^/]+\//i.test(rel) || /^(index\.php|pub\/index\.php|app\/etc\/di\.xml|app\/bootstrap\.php)$/i.test(rel);
+  }
   return false;
 }
 
@@ -129,6 +150,16 @@ function canonicalUrl(fw: Framework, version: string, rel: string): string | nul
   if (fw === 'wordpress') return `${raw}/WordPress/WordPress/${version}/${rel}`;
   if (fw === 'codeigniter3') return `${raw}/bcit-ci/CodeIgniter/${version}/${rel}`;
   if (fw === 'codeigniter4') return `${raw}/codeigniter4/framework/v${version.replace(/^v/, '')}/${rel}`;
+  if (fw === 'magento2') {
+    // Repo magento2 memetakan vendor/magento/<paket>/... ke lokasi sumbernya;
+    // yang paling andal & sering jadi sasaran injeksi: framework + module.
+    const inner = rel
+      .replace(/^vendor\/magento\/framework\//, 'lib/internal/Magento/Framework/')
+      .replace(/^vendor\/magento\/module-([a-z0-9-]+)\//i, (_m, mod: string) =>
+        `app/code/Magento/${String(mod).replace(/(^|-)([a-z])/g, (_x, _d, c: string) => c.toUpperCase())}/`,
+      );
+    return `${raw}/magento/magento2/${version.replace(/^v/, '')}/${inner}`;
+  }
   if (fw === 'laravel') {
     const inner = rel.replace(/^vendor\/laravel\/framework\//, '');
     return `${raw}/laravel/framework/v${version.replace(/^v/, '')}/${inner}`;

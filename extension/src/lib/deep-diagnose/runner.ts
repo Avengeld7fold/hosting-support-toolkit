@@ -37,7 +37,7 @@ import {
 } from '../config-probe';
 import { detectStack, integrityCheck, type StackInfo, type ReadFn } from '../integrity';
 import { traceExecutionChain, damageFindings } from './chain-tracer';
-import { huntRecentFiles } from './forensic-scanner';
+import { huntBackdoors, huntRecentFiles } from './forensic-scanner';
 import { runInvestigation, trimTranscript, hasStrongFinding } from './investigator';
 import { synthesizeDiagnosis } from './synthesizer';
 
@@ -517,6 +517,41 @@ export class DiagnoseRunner {
         }
 
         // Chain trace
+        // BACKDOOR di folder yang tak dijangkau forensik mtime: file executable
+        // di dalam pub/media|uploads|images (webshell) & paket vendor yang
+        // berubah setelah deploy. Inilah sarang malware yang dulu terlewat
+        // karena folder-folder itu di-skip demi kecepatan.
+        const backdoors = await tick(
+          '🕵️ Cari backdoor di folder unggahan & vendor…',
+          huntBackdoors(this.deps, session, site.docroot),
+        );
+        for (const b of backdoors) {
+          verified.push(`[backdoor] ${b.file}: ${b.reason}`);
+          onStep(`🚨 Backdoor? — ${b.file}: ${b.reason.slice(0, 110)}`);
+        }
+        // Baca kandidat webshell teratas → konfirmasi dgn deteksi pola malware
+        const backdoorReads = await Promise.all(
+          backdoors
+            .filter((b) => /\.(php\d?|phtml|phar)$/i.test(b.file))
+            .slice(0, 3)
+            .map(async (b) => {
+              // readFileRaw butuh (dir, nama) TERPISAH — mengirim path bersarang
+              // sbg nama file gagal di Fileman cPanel.
+              const slash = b.file.lastIndexOf('/');
+              const dir = slash < 0 ? site.docroot : `${site.docroot}/${b.file.slice(0, slash)}`;
+              const name = slash < 0 ? b.file : b.file.slice(slash + 1);
+              return { file: b.file, raw: await readFileRaw(this.deps, session, dir, name) };
+            }),
+        );
+        for (const br of backdoorReads) {
+          if (!br.raw) continue;
+          const hints = malwareHints(br.raw);
+          if (hints.length) {
+            verified.push(...hints.map((h) => `[${br.file}] ${h}`));
+            onStep(`☣️ Terkonfirmasi malware — ${br.file}: ${hints[0].slice(0, 100)}`);
+          }
+        }
+
         const chain = await tick('🧬 Telusuri rantai load dari index.php…', traceExecutionChain(this.deps, session, site.docroot));
         for (const cf of chain) {
           const dr = damageFindings(cf.file, cf.raw);

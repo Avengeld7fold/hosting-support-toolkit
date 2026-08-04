@@ -368,6 +368,21 @@ const MALWARE_PATTERNS: [RegExp, string][] = [
   [/(?:base64_decode\s*\(\s*['"][A-Za-z0-9+/=]{200,})/i, 'blob base64 sangat panjang di-decode'],
   [/\$\w+\s*=\s*['"][A-Za-z0-9+/=]{300,}['"]\s*;.*(?:eval|assert|create_function)/is, 'string terenkode besar + eval/assert'],
   [/preg_replace\s*\(\s*['"][^'"]*\/e['"]/i, 'preg_replace modifier /e (eksekusi kode — teknik lama malware)'],
+  // --- Backdoor PHP: input user langsung dieksekusi ---
+  [/(?:eval|assert|system|exec|shell_exec|passthru|popen|proc_open)\s*\(\s*\$_(?:POST|GET|REQUEST|COOKIE|SERVER)/i, 'input user ($_POST/$_GET) langsung dieksekusi — BACKDOOR'],
+  [/\$_(?:POST|GET|REQUEST|COOKIE)\s*\[[^\]]*\]\s*\)\s*\)?\s*;?\s*(?:eval|assert)\s*\(/i, 'parameter request diumpankan ke eval — BACKDOOR'],
+  [/(?:create_function|assert)\s*\(\s*(?:null|['"]\s*['"])?\s*,?\s*(?:base64_decode|\$)/i, 'create_function/assert dinamis (pengganti eval)'],
+  [/\$\{\s*['"]_?(?:POST|GET|REQUEST)['"]\s*\}|\$\$[a-z_]\w*\s*\(/i, 'variable-variable / nama variabel dinamis — obfuskasi backdoor'],
+  [/(?:FilesMan|b374k|IndoXploit|WSO\s*\d|by\s+Orb|priv8|c99shell|r57shell)/i, 'signature WEBSHELL dikenal (FilesMan/b374k/WSO/c99/r57)'],
+  [/file_put_contents\s*\([^)]*,\s*(?:base64_decode|gzinflate|\$_(?:POST|GET|REQUEST))/i, 'dropper: menulis file dari data terenkode/input user'],
+  [/(?:chr\s*\(\s*\d+\s*\)\s*\.\s*){6,}/i, 'string dirakit dari chr() berantai — obfuskasi'],
+  [/\\x[0-9a-f]{2}(?:\\x[0-9a-f]{2}){15,}/i, 'string hex panjang berantai — obfuskasi'],
+  [/@?(?:include|require)(?:_once)?\s*\(\s*['"][^'"]*\.(?:jpg|jpeg|png|gif|ico|txt)['"]/i, 'include file GAMBAR/teks sebagai kode — teknik sembunyi payload'],
+  // --- Skimmer kartu / Magecart (khas e-commerce: Magento, WooCommerce, OpenCart) ---
+  [/atob\s*\(\s*['"][A-Za-z0-9+/=]{100,}/i, 'JS: blob base64 besar di-atob() — indikasi skimmer'],
+  [/(?:onestepcheckout|checkout|payment|billing|cc_number|cardnumber|cvv|cvc)[^\n]{0,80}(?:XMLHttpRequest|fetch\s*\(|\.send\s*\(|new\s+Image)/i, 'JS: data checkout/kartu dikirim keluar — SKIMMER (Magecart)'],
+  [/document\.(?:forms|querySelector)[^\n]{0,100}(?:addEventListener\s*\(\s*['"](?:submit|keyup|change)|\.value)[^\n]{0,120}(?:https?:\/\/|atob|btoa)/i, 'JS: menyadap input form lalu kirim ke domain luar — SKIMMER'],
+  [/(?:eval|Function)\s*\(\s*(?:atob|unescape|decodeURIComponent)\s*\(/i, 'JS: eval atas string ter-decode — payload tersembunyi'],
 ];
 
 export function malwareHints(content: string): string[] {
