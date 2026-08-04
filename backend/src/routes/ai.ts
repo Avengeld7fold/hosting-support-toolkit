@@ -462,9 +462,11 @@ app.post('/', async (c) => {
 
   // Jaring pengaman: output kepotong karena budget (finish_reason:length). Output
   // parsial = JSON rusak dan tak terpakai, jadi ulang sekali dgn budget lebih
-  // besar BAIK saat content kosong MAUPUN parsial.
+  // besar BAIK saat content kosong MAUPUN parsial. Cap 24000: deep_diagnose
+  // sudah 12000, cap lama (12000) membuat retry-nya identik = pasti kepotong
+  // lagi. Prioritas akurasi di atas biaya (keputusan user).
   if (choice?.finish_reason === 'length') {
-    const retry = await call(Math.min(def.maxTokens * 2, 12000)).catch(() => null);
+    const retry = await call(Math.min(def.maxTokens * 2, 24000)).catch(() => null);
     if (retry?.ok) {
       json = (await retry.json()) as ChatCompletion;
       choice = json.choices?.[0];

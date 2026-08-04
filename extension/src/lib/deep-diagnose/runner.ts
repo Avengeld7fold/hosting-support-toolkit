@@ -462,6 +462,7 @@ export class DiagnoseRunner {
           verified.push(
             `[insiden] Error BARU tertulis saat halaman dibuka barusan — INI error yang SEDANG terjadi: ${sanitizeText(freshLines[freshLines.length - 1]).slice(0, 260)}`,
           );
+          onStep(`🎯 Error BARU saat halaman dibuka: ${sanitizeText(freshLines[freshLines.length - 1]).slice(0, 120)}`);
           verified.push(...matchLogSignatures(incidentLog).map((m) => `[insiden] ${m}`));
           verified.push(...phpExtensionHints(incidentLog).map((h) => `[php] ${h}`));
         } else if (live && live.status >= 500) {
@@ -476,6 +477,11 @@ export class DiagnoseRunner {
           if (damagedFiles.some((d) => d.file === file) || findings.length === 0) return;
           verified.push(...findings);
           damagedFiles.push({ file, raw, points });
+          // Laporkan TEMUAN NYATA ke panel begitu ditemukan — jangan tahan
+          // sampai akhir. Teknisi menunggu bermenit-menit; dia berhak tahu apa
+          // yang sudah ketemu, bukan cuma nama fase yang sedang jalan.
+          const where = points[0]?.line ? ` (baris ${points[0].line})` : '';
+          onStep(`🔴 Ketemu — ${file}${where}: ${findings[0].replace(/^\[[a-z]+\]\s*/i, '').slice(0, 120)}`);
         };
 
         for (const fr of freshPhpReads) {
@@ -490,6 +496,7 @@ export class DiagnoseRunner {
           verified.push(
             `[cluster] ${cluster.length} file diubah dalam rentang <5 menit (${cluster.slice(0, 5).map((c) => c.file).join(', ')}${cluster.length > 5 ? ', …' : ''}) — pola INJEKSI MASSAL (indikasi malware); periksa file-file ini`,
           );
+          onStep(`⚠️ ${cluster.length} file diubah <5 menit berbarengan — pola injeksi massal (indikasi malware)`);
         }
         const recentReads = await Promise.all(
           recent
@@ -523,6 +530,7 @@ export class DiagnoseRunner {
         };
         const stack = await detectStack(readRel).catch(() => ({ framework: null, version: null }) as StackInfo);
         if (stack.framework && stack.version) {
+          onStep(`🧩 Stack terdeteksi: ${stack.framework} ${stack.version} — dibandingkan ke source resmi`);
           const WP_CRITICAL = ['index.php', 'wp-load.php', 'wp-settings.php', 'wp-blog-header.php', 'wp-includes/functions.php', 'wp-includes/load.php', 'wp-includes/plugin.php', 'wp-includes/formatting.php'];
           const cand = [...recent.map((r) => r.file), ...chain.map((c) => c.file), ...(stack.framework === 'wordpress' ? WP_CRITICAL : [])];
           const integrity = await tick(
@@ -532,6 +540,7 @@ export class DiagnoseRunner {
           for (const f of integrity) {
             if (f.kind === 'deleted') {
               verified.push(`[integritas] ${f.summary}`);
+              onStep(`🔴 Ketemu — ${f.file}: file inti HILANG dari server`);
               continue;
             }
             if (!f.serverRaw) continue;
