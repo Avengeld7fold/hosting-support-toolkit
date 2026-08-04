@@ -1,5 +1,6 @@
 import { type AiResult, type DeepDiagnosis } from '../ai';
 import { analyzeSite } from '../../modules/tier2/database';
+import { UapiError } from '../uapi-client';
 import { INSPECT_KEY } from '../inspect';
 import { ACCOUNT_SCAN_KEY } from '../account-scan';
 import { sanitizeText } from '../sanitize';
@@ -160,7 +161,38 @@ export class DiagnoseRunner {
     });
   }
 
+  /**
+   * Pembungkus tahan-lempar. uapi MELEMPAR UapiError (mis. 'expired' saat sesi
+   * cPanel habis di tengah analisa — kasus sangat umum). Tanpa ini lemparan
+   * jadi unhandled rejection dan run TERSANGKUT 'running': user menunggu 90
+   * detik sampai deteksi basi, lalu tak pernah tahu penyebab sebenarnya.
+   * Di sini kegagalan ditulis sebagai status error + pesan yang bisa ditindak.
+   */
   async run(domain: string): Promise<AiResult<DeepDiagnosis>> {
+    try {
+      return await this.runInternal(domain);
+    } catch (e) {
+      const msg =
+        e instanceof UapiError
+          ? `Analisa berhenti di tengah jalan — ${e.message}` // pesan UapiError sudah user-facing
+          : `Analisa berhenti: ${e instanceof Error ? e.message : String(e)}`;
+      const prev = await this.deps.storage.get<DiagnoseRun>(deepDiagnoseKey(domain)).catch(() => undefined);
+      await this.deps.storage
+        .set(deepDiagnoseKey(domain), {
+          domain,
+          at: prev?.at ?? Date.now(),
+          steps: prev?.steps ?? [],
+          ...prev,
+          status: 'error',
+          error: msg,
+          updatedAt: Date.now(),
+        } as DiagnoseRun)
+        .catch(() => undefined);
+      return { ok: false, error: msg, raw: '' };
+    }
+  }
+
+  private async runInternal(domain: string): Promise<AiResult<DeepDiagnosis>> {
     const startedAt = Date.now();
     const deadline = startedAt + DEADLINE_MS;
     const run: DiagnoseRun = { domain, status: 'running', at: startedAt, updatedAt: startedAt, steps: [] };

@@ -67,7 +67,9 @@ chrome.runtime.onMessage.addListener(
       if (!diagnosing.has(d)) {
         diagnosing.add(d);
         syncKeepalive();
-        void runDeepDiagnose(d).finally(() => {
+        // .catch wajib: tanpa ini lemparan jadi unhandled rejection di service
+        // worker (runner sudah menulis status error, ini jaring terakhir).
+        void runDeepDiagnose(d).catch(() => undefined).finally(() => {
           diagnosing.delete(d);
           syncKeepalive();
         });
@@ -83,6 +85,7 @@ chrome.runtime.onMessage.addListener(
         void markChainStart(d)
           .then(() => executeAccountScan(undefined, d))
           .then(() => runDeepDiagnose(d))
+          .catch(() => undefined)
           .finally(() => {
             diagnosing.delete(d);
             syncKeepalive();
