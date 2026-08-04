@@ -72,7 +72,7 @@ export const FATAL_SIGNAL = /parse error|syntax error|fatal error|uncaught|requi
 export const READ_OK = /(^|\/)(error_log|\.env|\.htaccess)$|\.(php|phtml|ini|conf|json|js|mjs|txt|log|html?|xml|yml|yaml|md)$/i;
 export const BUDGET_FULL = 12;
 export const BUDGET_CONFIRM = 4;
-export const DEADLINE_MS = 6 * 60_000;
+export const DEADLINE_MS = 20 * 60_000; // waktu bukan kendala — akurasi diutamakan (keputusan user)
 
 // ---- Shared helpers ----
 

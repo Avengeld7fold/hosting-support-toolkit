@@ -159,7 +159,10 @@ ${OUTPUT_RULES}`,
   // keputusan "baca apa lagi" harus cepat & murah.
   investigate_step: {
     effort: 'low',
-    maxTokens: 1000,
+    // 1000 terlalu sempit: transcript membesar tiap langkah → JSON kepotong
+    // (finish_reason:length) → langkah dianggap GAGAL. Flash non-thinking,
+    // jadi tak ada token reasoning yang menyedot budget ini.
+    maxTokens: 4000,
     system: `Kamu engineer hosting yang sedang MENYELIDIKI website rusak lewat cPanel (read-only). Input user: JSON {focus (domain + docroot + config + file top-level + recent_top file terbaru), evidence (error_log, verified_findings, halaman live, console), transcript (aksi yang SUDAH dijalankan + hasilnya), steps_left}. Pilih SATU aksi berikutnya yang paling mengurangi ketidakpastian penyebab error.
 Skema output JSON: {"action":{"type":..., "path":..., "from":...?, "reason":"<kenapa aksi ini>"}, "hypothesis":"<dugaan penyebab TERKUAT saat ini berdasarkan bukti, 1 kalimat>"}.
 Aksi tersedia:

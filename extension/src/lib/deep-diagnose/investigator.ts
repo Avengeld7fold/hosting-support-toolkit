@@ -114,6 +114,13 @@ export async function runInvestigation(
 
   onStep(`🧭 Investigasi (maks ${budget} langkah)…`);
 
+  // Kegagalan SATU langkah (timeout/JSON kepotong/jaringan) dulu langsung
+  // membatalkan SELURUH investigasi. Sekarang: coba ulang langkahnya, dan
+  // menyerah HANYA bila dua langkah beruntun benar-benar gagal — akurasi
+  // temuan lebih penting daripada waktu/biaya (keputusan user).
+  const MAX_ATTEMPT = 3;
+  let consecutiveFail = 0;
+
   for (let i = 0; i < budget; i++) {
     if (Date.now() > deadline) {
       onStep('⏱ Batas waktu — lanjut ke kesimpulan dengan bukti yang ada');
@@ -123,8 +130,7 @@ export async function runInvestigation(
       onStep('🛑 Dibatalkan pengguna');
       break;
     }
-    const step = await tick(
-      '🤔 AI menimbang langkah berikutnya…',
+    const askStep = () =>
       askAi(
         'investigate_step',
         {
@@ -134,13 +140,26 @@ export async function runInvestigation(
           steps_left: budget - i,
         },
         vInvestigateAction,
-        60_000,
-      ),
-    );
-    if (!step.ok) {
-      onStep('⚠️ Langkah investigasi gagal — lanjut ke kesimpulan');
-      break;
+        180_000, // waktu bukan kendala; jangan gagal hanya karena AI lambat
+      );
+
+    let step = await tick('🤔 AI menimbang langkah berikutnya…', askStep());
+    for (let attempt = 1; attempt < MAX_ATTEMPT && !step.ok; attempt++) {
+      step = await tick(
+        `↻ Ulangi langkah (percobaan ${attempt + 1}/${MAX_ATTEMPT}) — ${step.error}`,
+        askStep(),
+      );
     }
+    if (!step.ok) {
+      consecutiveFail++;
+      onStep(`⚠️ Langkah gagal setelah ${MAX_ATTEMPT} percobaan — ${step.error}`);
+      if (consecutiveFail >= 2) {
+        onStep('⛔ Dua langkah beruntun gagal — lanjut ke kesimpulan dengan bukti yang ada');
+        break;
+      }
+      continue; // satu langkah gagal TIDAK membatalkan sisa investigasi
+    }
+    consecutiveFail = 0;
     const a = step.data;
     if (a.type === 'done') {
       onStep(`✔ Penyelidikan selesai${a.reason ? ` — ${a.reason}` : ''}`);
