@@ -3,7 +3,13 @@
 // salin ke clipboard → toast. Dirancang untuk live chat: blok, tekan, paste.
 
 import { storageGet } from '../lib/storage';
-import { DEFAULT_TARGET, DEFAULT_TONE, langLabel, translateText } from '../lib/translate';
+import {
+  DEFAULT_FOREIGN_LANG,
+  DEFAULT_TONE,
+  DEFAULT_WORK_LANG,
+  directionSummary,
+  translateText,
+} from '../lib/translate';
 import type { Settings } from '../types';
 
 const TOAST_ID = 'hst-translate-toast';
@@ -93,12 +99,13 @@ async function translateSelection() {
   }
 
   const settings = await storageGet<Settings>('settings');
-  const target = settings?.translateTarget || DEFAULT_TARGET;
+  const work = settings?.translateWorkLang || DEFAULT_WORK_LANG;
+  const foreign = settings?.translateForeignLang || DEFAULT_FOREIGN_LANG;
   const tone = settings?.translateTone || DEFAULT_TONE;
 
-  showToast({ title: `Menerjemahkan ke ${langLabel(target)}…`, body: `${selected.length} karakter`, tone: 'busy' });
+  showToast({ title: 'Menerjemahkan…', body: `${selected.length} karakter`, tone: 'busy' });
 
-  const res = await translateText(selected, target, tone);
+  const res = await translateText(selected, work, foreign, tone);
   if (!res.ok) {
     showToast({ title: 'Terjemahan gagal', body: res.error, tone: 'error' });
     return;
@@ -106,8 +113,10 @@ async function translateSelection() {
 
   const copied = await copyText(res.data.translated);
   showToast({
-    title: copied ? `Tersalin ✓ (${res.data.detected_source} → ${langLabel(target)})` : `Selesai (${res.data.detected_source} → ${langLabel(target)})`,
-    body: copied ? 'Tinggal paste ke kolom chat.' : 'Auto-salin ditolak browser — pakai tombol Salin.',
+    title: copied ? 'Tersalin ✓' : 'Selesai',
+    // Tampilkan apa yang BENAR-BENAR terjadi (arah + tone dipakai/tidak),
+    // supaya teknisi tak salah kira tone sudah diterapkan padahal tidak.
+    body: `${directionSummary(res.data, tone)}${copied ? ' · tinggal paste' : ' · auto-salin ditolak browser, pakai tombol Salin'}`,
     text: res.data.translated,
   });
 }

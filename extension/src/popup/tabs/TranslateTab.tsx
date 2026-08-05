@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import type { AiResult, Translation } from '../../lib/ai';
 import {
-  DEFAULT_TARGET,
+  DEFAULT_FOREIGN_LANG,
   DEFAULT_TONE,
+  DEFAULT_WORK_LANG,
+  directionSummary,
   langLabel,
   MAX_TRANSLATE_CHARS,
   translateText,
@@ -24,16 +26,21 @@ export default function TranslateTab({ settings, setSettings }: Props) {
   const [busy, setBusy] = useState(false);
   const [res, setRes] = useState<AiResult<Translation> | null>(null);
 
-  const target = settings.translateTarget || DEFAULT_TARGET;
+  const work = settings.translateWorkLang || DEFAULT_WORK_LANG;
+  const foreign = settings.translateForeignLang || DEFAULT_FOREIGN_LANG;
   const tone = settings.translateTone || DEFAULT_TONE;
   const tooLong = text.length > MAX_TRANSLATE_CHARS;
 
   const run = async () => {
-    if (!text.trim() || busy) return;
+    if (!text.trim() || busy || tooLong) return;
     setBusy(true);
-    setRes(await translateText(text, target, tone));
+    setRes(await translateText(text, work, foreign, tone));
     setBusy(false);
   };
+
+  const langOpts = TRANSLATE_LANGS.map((l) => (
+    <option key={l.code} value={l.code}>{l.label}</option>
+  ));
 
   return (
     <div className="space-y-3">
@@ -41,23 +48,38 @@ export default function TranslateTab({ settings, setSettings }: Props) {
         <header className="flex items-center gap-2 border-b border-white/[0.06] px-3 py-2">
           <Icon name="globe" size={13} className="text-slate-500" />
           <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-300">Translator</h2>
-          <span className="ml-auto text-[10px] text-slate-600">bahasa sumber dideteksi otomatis</span>
+          <span className="ml-auto text-[10px] text-slate-600">arah ditentukan otomatis</span>
         </header>
 
         <div className="space-y-2.5 px-3 py-2.5">
-          <div className="flex flex-wrap items-center gap-1.5">
-            <label className="text-[11px] text-slate-500">Ke</label>
+          {/* Dua bahasa, bukan satu "tujuan" — arahnya yang otomatis */}
+          <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+            <span className="text-slate-500">Bahasa saya</span>
             <select
-              value={target}
-              onChange={(e) => setSettings((s) => ({ ...s, translateTarget: e.target.value }))}
+              value={work}
+              onChange={(e) => setSettings((s) => ({ ...s, translateWorkLang: e.target.value }))}
               className="h-7 rounded-md border border-white/[0.08] bg-black/25 px-1.5 text-[11px] text-slate-200 focus:border-sky-600 focus:outline-none"
             >
-              {TRANSLATE_LANGS.map((l) => (
-                <option key={l.code} value={l.code}>{l.label}</option>
-              ))}
+              {langOpts}
             </select>
+            <Icon name="link" size={12} className="text-slate-600" />
+            <span className="text-slate-500">Bahasa client</span>
+            <select
+              value={foreign}
+              onChange={(e) => setSettings((s) => ({ ...s, translateForeignLang: e.target.value }))}
+              className="h-7 rounded-md border border-white/[0.08] bg-black/25 px-1.5 text-[11px] text-slate-200 focus:border-sky-600 focus:outline-none"
+            >
+              {langOpts}
+            </select>
+          </div>
 
-            <label className="ml-2 text-[11px] text-slate-500">Tone</label>
+          <p className="rounded-md border border-white/[0.05] bg-white/[0.02] px-2 py-1.5 text-[10px] leading-relaxed text-slate-500">
+            Tulis {langLabel(work)} → keluar <b className="text-slate-400">{langLabel(foreign)}</b> (balasan siap kirim).
+            Teks bahasa lain → keluar <b className="text-slate-400">{langLabel(work)}</b> (biar kamu paham).
+          </p>
+
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="text-[11px] text-slate-500">Tone</span>
             <select
               value={tone}
               onChange={(e) => setSettings((s) => ({ ...s, translateTone: e.target.value }))}
@@ -67,6 +89,7 @@ export default function TranslateTab({ settings, setSettings }: Props) {
                 <option key={t.id} value={t.id}>{t.label}</option>
               ))}
             </select>
+            <span className="text-[10px] text-slate-600">hanya untuk balasan ke client</span>
 
             <button
               onClick={() => void run()}
@@ -88,7 +111,7 @@ export default function TranslateTab({ settings, setSettings }: Props) {
               if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') void run();
             }}
             rows={5}
-            placeholder="Tempel teks client di sini… (Cmd+Enter untuk terjemahkan)"
+            placeholder="Tempel teks di sini… (Cmd+Enter untuk terjemahkan)"
             className="w-full resize-y rounded-lg border border-white/[0.08] bg-black/25 p-2.5 text-xs leading-relaxed text-slate-200 placeholder:text-slate-600 focus:border-sky-600 focus:outline-none"
           />
           <div className="flex items-center justify-between text-[10px]">
@@ -96,7 +119,7 @@ export default function TranslateTab({ settings, setSettings }: Props) {
               {text.length.toLocaleString('id-ID')} / {MAX_TRANSLATE_CHARS.toLocaleString('id-ID')} karakter
             </span>
             <span className="text-slate-600">
-              Blok teks di halaman lalu tekan <b className="text-slate-400">Cmd+Shift+Y</b> — hasilnya langsung tersalin
+              Blok teks di halaman lalu <b className="text-slate-400">Cmd+Shift+Y</b> — langsung tersalin
             </span>
           </div>
         </div>
@@ -106,11 +129,13 @@ export default function TranslateTab({ settings, setSettings }: Props) {
 
       {res?.ok && (
         <section className="glass-card">
-          <header className="flex items-center gap-2 border-b border-white/[0.06] px-3 py-2">
+          <header className="flex flex-wrap items-center gap-2 border-b border-white/[0.06] px-3 py-2">
             <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-300">Hasil</h2>
-            <span className="text-[10px] text-slate-500">
-              {res.data.detected_source} → {langLabel(target)}
-              {res.data.same_language && ' · sudah sama, hanya disesuaikan tone'}
+            {/* Laporkan apa yang BENAR-BENAR terjadi — termasuk saat tone diabaikan */}
+            <span
+              className={`text-[10px] ${res.data.direction === 'keluar' ? 'text-emerald-400/90' : 'text-sky-400/90'}`}
+            >
+              {directionSummary(res.data, tone)}
             </span>
             <span className="ml-auto">
               <CopyButton small label="Salin" text={res.data.translated} />

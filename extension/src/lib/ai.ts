@@ -136,19 +136,30 @@ export const vDeepDiagnose = (x: unknown): DeepDiagnosis | null => {
 export interface Translation {
   translated: string;
   detected_source: string;
+  target_lang: string;
+  /** 'keluar' = balasan teknisi ke client (tone boleh dipakai);
+   *  'masuk'  = pesan client ke teknisi (WAJIB terjemahan setia). */
+  direction: 'masuk' | 'keluar' | null;
+  tone_applied: boolean;
   same_language: boolean;
   note: string;
 }
 
-export const vTranslation = (x: unknown): Translation | null =>
-  isObj(x) && s(x.translated) && x.translated.trim() !== ''
-    ? {
-        translated: x.translated,
-        detected_source: s(x.detected_source) ? x.detected_source : '—',
-        same_language: x.same_language === true,
-        note: s(x.note) ? x.note : '',
-      }
-    : null;
+// Pemaaf by design: hanya `translated` yang wajib. Menolak seluruh jawaban
+// karena satu field pelengkap = membuang terjemahan yang sudah benar.
+export const vTranslation = (x: unknown): Translation | null => {
+  if (!isObj(x) || !s(x.translated) || x.translated.trim() === '') return null;
+  const dir = x.direction === 'masuk' || x.direction === 'keluar' ? x.direction : null;
+  return {
+    translated: x.translated,
+    detected_source: s(x.detected_source) ? x.detected_source : '—',
+    target_lang: s(x.target_lang) ? x.target_lang : '',
+    direction: dir,
+    tone_applied: x.tone_applied === true,
+    same_language: x.same_language === true,
+    note: s(x.note) ? x.note : '',
+  };
+};
 
 export interface LogTranslation {
   explanation: string;
