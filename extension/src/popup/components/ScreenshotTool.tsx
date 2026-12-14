@@ -351,8 +351,9 @@ export default function ScreenshotTool() {
 
   return (
     <section className="glass-card">
-      <header className="border-b border-white/[0.06] px-3 py-2 text-xs font-semibold uppercase tracking-wider text-slate-300">
-        Screenshot + Annotate
+      <header className="flex items-center gap-2 border-b border-white/[0.06] px-3 py-2">
+        <span className="panel-icon"><Icon name="inspect" size={13} /></span>
+        <span className="panel-title">Screenshot + Annotate</span>
       </header>
       <div className="space-y-2 px-3 py-2.5">
         <div className="flex flex-wrap items-center gap-1.5">
@@ -499,4 +500,3 @@ export default function ScreenshotTool() {
     </section>
   );
 }
-

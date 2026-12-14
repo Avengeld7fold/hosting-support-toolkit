@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { deepDiagnoseKey, defaultRunner, normalizeRun, type DiagnoseRun } from '../../lib/deep-diagnose';
 import { normalizeDomain } from '../../lib/domain';
 import { ACCOUNT_SCAN_KEY } from '../../lib/account-scan';
-import { getActiveTab, requestAccountScan, requestCancelDeepDiagnose, requestDeepDiagnose, requestScanAndDiagnose, type InspectTarget } from '../../lib/messaging';
+import { getActiveTab, requestAccountScan, requestCancelDeepDiagnose, requestDeepDiagnose, requestDeepDiagnoseChat, requestScanAndDiagnose, type InspectTarget } from '../../lib/messaging';
 import { storageGet } from '../../lib/storage';
 import { findSessionForDomain, uapi, UapiError, RELOGIN_MSG } from '../../lib/uapi-client';
 import { TIER2_MODULES } from '../../modules/tier2';
@@ -155,8 +155,9 @@ function DeepDiagnosePanel({ target }: { target: InspectTarget | null }) {
 
   return (
     <section className="glass-card glass-accent">
-      <header className="border-b border-white/[0.06] px-3 py-2 text-xs font-semibold uppercase tracking-wider text-sky-300">
-        Deep Diagnose (AI)
+      <header className="flex items-center gap-2 border-b border-white/[0.06] px-3 py-2">
+        <span className="panel-icon"><Icon name="diagnose" size={13} /></span>
+        <span className="panel-title">Deep Diagnose (AI)</span>
       </header>
       <div className="space-y-2 px-3 py-2.5">
         <p className="text-[11px] leading-relaxed text-slate-500">
@@ -173,12 +174,12 @@ function DeepDiagnosePanel({ target }: { target: InspectTarget | null }) {
         </div>
 
         {!inExtension && (
-          <p className="text-xs text-amber-400">Deep Diagnose butuh extension terpasang (akses cPanel/UAPI).</p>
+          <p className="text-xs text-amber-400">Deep Diagnose memerlukan extension aktif pada tab cPanel client.</p>
         )}
 
         <div className="flex flex-wrap items-center gap-2">
           {busy ? (
-            <button onClick={handleStop} className="rounded-lg bg-rose-500/20 border border-rose-500/30 px-4 py-1.5 text-xs font-semibold text-rose-300 hover:bg-rose-500/30 transition-colors">
+            <button onClick={handleStop} className="btn-danger-ghost">
               Hentikan Analisa
             </button>
           ) : (
@@ -366,8 +367,166 @@ function DeepDiagnosePanel({ target }: { target: InspectTarget | null }) {
             <CopyButton small label="Copy diagnosis" text={copyText} />
           </div>
         )}
+
+        {/* Console Chat & Re-Diagnosis AI Interaktif */}
+        {domain && run?.status === 'done' && run.result && (
+          <DeepDiagnoseChatConsole domain={domain} run={run} />
+        )}
       </div>
     </section>
+  );
+}
+
+function DeepDiagnoseChatConsole({ domain, run }: { domain: string; run: DiagnoseRun }) {
+  const [input, setInput] = useState('');
+  const [busyMessage, setBusyMessage] = useState<string | null>(null);
+
+  const history = run.chatHistory ?? [];
+  const busy = run.chatBusy || !!busyMessage;
+
+  const handleSend = (isRescan: boolean, textToSend?: string) => {
+    const text = (textToSend ?? input).trim();
+    if (!text || busy) return;
+    if (!textToSend) setInput('');
+    setBusyMessage(isRescan ? 'Menganalisa & melakukan re-scan bukti baru…' : 'Memikirkan jawaban…');
+
+    if (inExtension) {
+      requestDeepDiagnoseChat(domain, text, isRescan);
+    } else {
+      void defaultRunner.sendChatMessage(domain, text, isRescan).finally(() => setBusyMessage(null));
+    }
+  };
+
+  useEffect(() => {
+    if (!run.chatBusy) setBusyMessage(null);
+  }, [run.chatBusy]);
+
+  const quickPrompts = [
+    { label: 'Saya sudah perbaiki, tolong re-scan', isRescan: true, text: 'Saya sudah melakukan perbaikan pada file tersangka, tolong jalankan re-scan dan cek apakah error sudah teratasi!' },
+    { label: 'Mengapa error ini terjadi?', isRescan: false, text: 'Bisa tolong jelaskan secara detail mengapa kesalahan kode ini bisa terjadi?' },
+    { label: 'Tunjukkan perintah shell/CLI', isRescan: false, text: 'Apakah ada perintah shell/CLI atau command cPanel yang bisa saya jalankan untuk memperbaiki ini?' },
+  ];
+
+  return (
+    <div className="mt-3 space-y-2.5 rounded-xl border border-white/[0.08] bg-slate-950/50 p-3 shadow-inner">
+      <div className="flex items-center justify-between border-b border-white/[0.06] pb-2">
+        <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-200">
+          <Icon name="sparkles" size={13} className="text-sky-400" />
+          <span>Diskusi &amp; Re-Diagnosa AI</span>
+        </div>
+        <span className="text-[10px] text-slate-500">Bisa bertanya &amp; instruksi re-scan</span>
+      </div>
+
+      {/* Chat Thread */}
+      {history.length > 0 ? (
+        <div className="max-h-[320px] space-y-2 overflow-y-auto pr-1">
+          {history.map((m) => {
+            const isUser = m.sender === 'user';
+            return (
+              <div
+                key={m.id}
+                className={`flex flex-col ${isUser ? 'items-end' : 'items-start'} text-xs`}
+              >
+                <div className="flex items-center gap-1 mb-0.5 text-[10px] text-slate-500">
+                  <span>{isUser ? 'Teknisi' : 'AI Engineer'}</span>
+                  {m.isRescan && <span className="rounded bg-emerald-500/20 px-1 py-0.2 text-[9px] text-emerald-300 font-mono">RE-SCAN</span>}
+                </div>
+                <div
+                  className={`rounded-xl px-3 py-2 leading-relaxed max-w-[90%] whitespace-pre-wrap ${
+                    isUser
+                      ? 'bg-sky-500/20 border border-sky-500/30 text-sky-100 rounded-tr-none'
+                      : 'bg-white/[0.05] border border-white/[0.08] text-slate-200 rounded-tl-none'
+                  }`}
+                >
+                  {m.text}
+                </div>
+                {m.suggestedActions && m.suggestedActions.length > 0 && (
+                  <div className="mt-1.5 flex flex-wrap gap-1">
+                    {m.suggestedActions.map((act, i) => (
+                      <button
+                        key={i}
+                        onClick={() => handleSend(false, act)}
+                        disabled={busy}
+                        className="rounded-full border border-white/[0.08] bg-white/[0.04] px-2 py-0.5 text-[10px] text-slate-400 hover:border-sky-500/40 hover:text-sky-300 transition-colors"
+                      >
+                        {act}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      ) : (
+        <p className="text-[11px] leading-relaxed text-slate-500 italic">
+          Ingin mendiskusikan hasil temuan di atas atau sudah mencoba perbaikan? Tulis pertanyaan atau instruksi di bawah.
+        </p>
+      )}
+
+      {/* Quick Prompts */}
+      <div className="flex flex-wrap gap-1 pt-1">
+        {quickPrompts.map((qp, idx) => (
+          <button
+            key={idx}
+            onClick={() => handleSend(qp.isRescan, qp.text)}
+            disabled={busy}
+            className="rounded-md border border-white/[0.06] bg-white/[0.03] px-2 py-0.5 text-[10px] text-slate-400 hover:bg-white/[0.08] hover:text-slate-200 transition-colors"
+          >
+            {qp.label}
+          </button>
+        ))}
+      </div>
+
+      {/* Loading Indicator */}
+      {busy && (
+        <div className="flex items-center gap-2 rounded-lg border border-sky-500/30 bg-sky-500/10 px-3 py-1.5 text-[11px] text-sky-300">
+          <span className="relative flex h-2 w-2">
+            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-sky-400 opacity-75" />
+            <span className="relative inline-flex h-2 w-2 rounded-full bg-sky-500" />
+          </span>
+          <span>{busyMessage ?? 'AI sedang memproses respon…'}</span>
+        </div>
+      )}
+
+      {/* Input Box & Action Bar */}
+      <div className="space-y-1.5">
+        <textarea
+          value={input}
+          onChange={(e) => setInput(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
+              e.preventDefault();
+              handleSend(false);
+            }
+          }}
+          disabled={busy}
+          rows={2}
+          placeholder="Tulis pertanyaan atau instruksi ke AI… (Ctrl+Enter untuk kirim)"
+          className="input-base w-full text-xs"
+        />
+
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => handleSend(false)}
+            disabled={busy || !input.trim()}
+            className="btn-primary flex-1 inline-flex items-center justify-center gap-1.5"
+          >
+            <Icon name="sparkles" size={13} />
+            <span>Tanya AI</span>
+          </button>
+          <button
+            onClick={() => handleSend(true)}
+            disabled={busy || !input.trim()}
+            className="btn-primary-sm bg-gradient-to-b from-emerald-500 to-emerald-600 border-emerald-400/30 inline-flex items-center justify-center gap-1.5 text-white"
+            title="Ambil bukti baru (HTTP & error_log) lalu analisa ulang"
+          >
+            <Icon name="refresh" size={13} />
+            <span>Cek Ulang &amp; Re-Scan</span>
+          </button>
+        </div>
+      </div>
+    </div>
   );
 }
 

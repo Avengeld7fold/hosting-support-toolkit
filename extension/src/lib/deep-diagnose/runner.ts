@@ -1,4 +1,4 @@
-import { type AiResult, type DeepDiagnosis } from '../ai';
+import { askAi, type AiResult, type DeepDiagnosis } from '../ai';
 import { analyzeSite } from '../../modules/tier2/database';
 import { UapiError } from '../uapi-client';
 import { INSPECT_KEY } from '../inspect';
@@ -12,6 +12,7 @@ import {
   type InvestStep,
   type DamagedFile,
   type RecentFile,
+  type ChatMessage,
   BUDGET_FULL,
   BUDGET_CONFIRM,
   DEADLINE_MS,
@@ -42,7 +43,7 @@ import { runInvestigation, trimTranscript, hasStrongFinding } from './investigat
 import { synthesizeDiagnosis } from './synthesizer';
 
 export { deepDiagnoseKey };
-export type { DiagnoseRun, DiagnoseDeps, InvestStep, DamagedFile, RecentFile };
+export type { DiagnoseRun, DiagnoseDeps, InvestStep, DamagedFile, RecentFile, ChatMessage };
 
 function legacyPatch(res: Record<string, unknown>): import('../ai').CodePatch[] {
   const p = res.codePatch as Record<string, unknown> | null | undefined;
@@ -85,6 +86,8 @@ export function normalizeRun(v: unknown): DiagnoseRun | null {
     result,
     error: r.error,
     raw: r.raw,
+    chatHistory: Array.isArray(r.chatHistory) ? r.chatHistory : [],
+    chatBusy: r.chatBusy === true,
   };
 }
 
@@ -764,5 +767,171 @@ export class DiagnoseRunner {
     }
     await persistRun();
     return res;
+  }
+
+  async sendChatMessage(
+    domain: string,
+    userText: string,
+    isRescan = false,
+  ): Promise<AiResult<{ reply: string; suggested_actions?: string[] }>> {
+    const key = deepDiagnoseKey(domain);
+    const raw = await this.deps.storage.get<unknown>(key);
+    const run = normalizeRun(raw);
+
+    if (!run || !run.result) {
+      return { ok: false, raw: '', error: 'Belum ada hasil diagnosa untuk domain ini.' };
+    }
+
+    const userMsg: ChatMessage = {
+      id: `usr_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      sender: 'user',
+      text: userText,
+      timestamp: Date.now(),
+      isRescan,
+    };
+
+    const history = [...(run.chatHistory ?? []), userMsg];
+    run.chatHistory = history;
+    run.chatBusy = true;
+    await this.deps.storage.set(key, run);
+
+    try {
+      if (isRescan) {
+        // Ambil bukti segar (live HTTP check & error_log cPanel terbaru jika ada sesi)
+        const session = await this.deps.getSession(domain).catch(() => null);
+        const live = await fetchLive(domain, this.deps.fetch).catch(() => null);
+        let freshErrorLog: string[] = [];
+        if (session) {
+          try {
+            const rawLog = await this.deps.uapi<{ content?: string } | string[]>(session, 'Fileman', 'get_file_content', {
+              dir: 'public_html',
+              file: 'error_log',
+            });
+            if (Array.isArray(rawLog)) {
+              freshErrorLog = rawLog.slice(-30);
+            } else if (rawLog && typeof rawLog === 'object' && typeof rawLog.content === 'string') {
+              freshErrorLog = rawLog.content.split('\n').filter(Boolean).slice(-30);
+            }
+          } catch {}
+        }
+
+        const task = 'deep_diagnose_rescan';
+        const context = {
+          domain,
+          initial_diagnosis: run.result,
+          fresh_evidence: { live, recent_error_log: freshErrorLog.length > 0 ? freshErrorLog : undefined },
+          user_instruction: userText,
+        };
+        const res = await askAi<{
+          reply: string;
+          status?: string;
+          fresh_root_cause?: string;
+          code_patches?: import('../ai').CodePatch[];
+          suggested_actions?: string[];
+        }>(
+          task,
+          context,
+          (x) => {
+            if (typeof x !== 'object' || x === null) return null;
+            const obj = x as Record<string, unknown>;
+            if (typeof obj.reply !== 'string') return null;
+            return {
+              reply: obj.reply,
+              status: typeof obj.status === 'string' ? obj.status : undefined,
+              fresh_root_cause: typeof obj.fresh_root_cause === 'string' ? obj.fresh_root_cause : undefined,
+              code_patches: Array.isArray(obj.code_patches) ? (obj.code_patches as import('../ai').CodePatch[]) : undefined,
+              suggested_actions: Array.isArray(obj.suggested_actions) ? (obj.suggested_actions as string[]) : undefined,
+            };
+          },
+        );
+
+        if (!res.ok) {
+          const errMsg: ChatMessage = {
+            id: `ai_err_${Date.now()}`,
+            sender: 'ai',
+            text: `⚠️ Gagal mendapatkan balasan AI: ${res.error}`,
+            timestamp: Date.now(),
+            isRescan: true,
+          };
+          run.chatHistory = [...run.chatHistory, errMsg];
+          run.chatBusy = false;
+          await this.deps.storage.set(key, run);
+          return { ok: false, raw: res.raw, error: res.error };
+        }
+
+        if (res.data.code_patches && res.data.code_patches.length > 0) {
+          run.result.codePatches = res.data.code_patches;
+        }
+
+        const aiMsg: ChatMessage = {
+          id: `ai_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+          sender: 'ai',
+          text: res.data.reply,
+          timestamp: Date.now(),
+          isRescan: true,
+          suggestedActions: res.data.suggested_actions,
+        };
+
+        run.chatHistory = [...run.chatHistory, aiMsg];
+        run.chatBusy = false;
+        await this.deps.storage.set(key, run);
+
+        return { ok: true, data: { reply: res.data.reply, suggested_actions: res.data.suggested_actions } };
+      } else {
+        const task = 'deep_diagnose_chat';
+        const context = {
+          domain,
+          initial_diagnosis: run.result,
+          chat_history: history.map((m) => ({ sender: m.sender, text: m.text })),
+          user_message: userText,
+        };
+        const res = await askAi<{ reply: string; suggested_actions?: string[] }>(
+          task,
+          context,
+          (x) => {
+            if (typeof x !== 'object' || x === null) return null;
+            const obj = x as Record<string, unknown>;
+            if (typeof obj.reply !== 'string') return null;
+            return {
+              reply: obj.reply,
+              suggested_actions: Array.isArray(obj.suggested_actions) ? (obj.suggested_actions as string[]) : undefined,
+            };
+          },
+        );
+
+        if (!res.ok) {
+          const errMsg: ChatMessage = {
+            id: `ai_err_${Date.now()}`,
+            sender: 'ai',
+            text: `⚠️ Gagal mendapatkan balasan AI: ${res.error}`,
+            timestamp: Date.now(),
+            isRescan: false,
+          };
+          run.chatHistory = [...run.chatHistory, errMsg];
+          run.chatBusy = false;
+          await this.deps.storage.set(key, run);
+          return { ok: false, raw: res.raw, error: res.error };
+        }
+
+        const aiMsg: ChatMessage = {
+          id: `ai_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+          sender: 'ai',
+          text: res.data.reply,
+          timestamp: Date.now(),
+          isRescan: false,
+          suggestedActions: res.data.suggested_actions,
+        };
+
+        run.chatHistory = [...run.chatHistory, aiMsg];
+        run.chatBusy = false;
+        await this.deps.storage.set(key, run);
+
+        return { ok: true, data: res.data };
+      }
+    } catch (e) {
+      run.chatBusy = false;
+      await this.deps.storage.set(key, run);
+      return { ok: false, raw: '', error: String(e) };
+    }
   }
 }

@@ -12,6 +12,7 @@ import {
 import { sanitizeText } from '../../lib/sanitize';
 import { AiFailure, ConfBadge } from './ai-bits';
 import CopyButton from './CopyButton';
+import Icon from './Icon';
 
 // Kartu AI untuk tab Tools: #2 log translate, #5 triage, #6 command builder.
 // Semua manual trigger.
@@ -20,7 +21,8 @@ function Card({ title, hint, children }: { title: string; hint?: string; childre
   return (
     <section className="glass-card glass-accent">
       <header className="flex items-center gap-2 border-b border-white/[0.06] px-3 py-2">
-        <span className="text-xs font-semibold uppercase tracking-wider text-sky-300">{title}</span>
+        <span className="panel-icon"><Icon name="sparkles" size={13} /></span>
+        <span className="panel-title">{title}</span>
         {hint && <span className="text-[10px] text-slate-500">{hint}</span>}
       </header>
       <div className="space-y-2 px-3 py-2.5">{children}</div>

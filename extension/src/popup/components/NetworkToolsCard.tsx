@@ -6,6 +6,7 @@ import {
   type GpTool,
   type StoredNetdiag,
 } from '../../lib/netdiag';
+import { useStoredState } from '../../lib/hooks';
 import { storageGet, storageSet } from '../../lib/storage';
 import Icon from './Icon';
 
@@ -46,13 +47,16 @@ const COMMON_PORTS = [
 ];
 
 export default function NetworkToolsCard({ domain, sessionId }: { domain: string; sessionId: string }) {
-  const [tool, setTool] = useState<Tool>('ping');
+  const [storedTool, setTool] = useStoredState<Tool>('ui:network-tool', 'ping');
+  const tool = TOOLS.some((item) => item.id === storedTool) ? storedTool : 'ping';
   const [target, setTarget] = useState('');
   const [country, setCountry] = useState('');
-  const [port, setPort] = useState('443');
+  const [portPreset, setPortPreset] = useState('443');
+  const [customPort, setCustomPort] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [stored, setStored] = useState<StoredNetdiag | null>(null);
+  const port = portPreset === 'custom' ? customPort : portPreset;
 
   // Hasil terakhir persist per-sesi (popup boleh ditutup-buka)
   useEffect(() => {
@@ -90,8 +94,8 @@ export default function NetworkToolsCard({ domain, sessionId }: { domain: string
   return (
     <div className="glass-card space-y-2.5 p-3 text-xs">
       <div className="flex items-center justify-between gap-2">
-        <span className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-400">
-          <Icon name="scope" size={12} /> Network Tools
+        <span className="panel-title flex items-center gap-2 text-[11px] font-semibold text-slate-200">
+          <span className="panel-icon"><Icon name="scope" size={13} /></span> Network Tools
         </span>
         <span className="text-[10px] text-slate-600">Globalping · check-host.net</span>
       </div>
@@ -124,17 +128,34 @@ export default function NetworkToolsCard({ domain, sessionId }: { domain: string
           className="h-7 min-w-0 flex-1 rounded-md border border-white/[0.08] bg-black/25 px-2 font-mono text-[11px] text-slate-200 placeholder:text-slate-600 focus:border-sky-600 focus:outline-none"
         />
         {tool === 'port' ? (
-          <select
-            value={port}
-            onChange={(e) => setPort(e.target.value)}
-            className="h-7 w-[110px] shrink-0 rounded-md border border-white/[0.08] bg-black/25 px-1.5 text-[11px] text-slate-300 focus:border-sky-600 focus:outline-none"
-          >
-            {COMMON_PORTS.map((x) => (
-              <option key={x.p} value={x.p}>
-                {x.p} · {x.l}
-              </option>
-            ))}
-          </select>
+          <>
+            <select
+              value={portPreset}
+              onChange={(e) => setPortPreset(e.target.value)}
+              className="h-7 w-[110px] shrink-0 rounded-md border border-white/[0.08] bg-black/25 px-1.5 text-[11px] text-slate-300 focus:border-sky-600 focus:outline-none"
+            >
+              {COMMON_PORTS.map((x) => (
+                <option key={x.p} value={x.p}>
+                  {x.p} · {x.l}
+                </option>
+              ))}
+              <option value="custom">Custom…</option>
+            </select>
+            {portPreset === 'custom' && (
+              <input
+                type="number"
+                min={1}
+                max={65535}
+                inputMode="numeric"
+                value={customPort}
+                onChange={(e) => setCustomPort(e.target.value)}
+                onKeyDown={(e) => e.key === 'Enter' && !busy && void run()}
+                placeholder="1–65535"
+                aria-label="Custom TCP port"
+                className="h-7 w-[82px] shrink-0 rounded-md border border-white/[0.08] bg-black/25 px-2 font-mono text-[11px] text-slate-200 placeholder:text-slate-600 focus:border-sky-600 focus:outline-none"
+              />
+            )}
+          </>
         ) : (
           <select
             value={country}

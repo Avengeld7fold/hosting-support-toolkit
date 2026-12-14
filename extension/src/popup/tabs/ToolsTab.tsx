@@ -59,8 +59,9 @@ export default function ToolsTab({ settings, setSettings }: Props) {
 function ToolCard({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="glass-card">
-      <header className="border-b border-white/[0.06] px-3 py-2 text-xs font-semibold uppercase tracking-wider text-slate-300">
-        {title}
+      <header className="flex items-center gap-2 border-b border-white/[0.06] px-3 py-2">
+        <span className="panel-icon"><Icon name="wrench" size={13} /></span>
+        <span className="panel-title">{title}</span>
       </header>
       <div className="space-y-2 px-3 py-2.5">{children}</div>
     </section>
@@ -329,8 +330,8 @@ function TranslateCard() {
         </div>
       )}
       {error && <p className="text-xs text-rose-400">{error}</p>}
-      <p className="text-[10px] text-slate-600">
-        Endpoint publik Google Translate (tidak resmi) — kalau berhenti bekerja, akan diganti saat backend Fase 3 ada.
+      <p className="text-[10px] text-slate-500">
+        Layanan penerjemahan cepat serbaguna untuk balasan tiket support.
       </p>
     </ToolCard>
   );
@@ -343,27 +344,23 @@ function SettingsCard({ settings, setSettings }: Props) {
   const [draft, setDraft] = useState<Settings>({ ...settings });
   const [saved, setSaved] = useState(false);
 
-  // Sinkronkan draft saat settings dari luar berubah (misal reload / tab lain)
-  // tapi hanya ketika TIDAK ada perubahan draft yang belum disimpan
-  const isDirty =
-    draft.signatureName !== settings.signatureName ||
-    draft.signatureRole !== settings.signatureRole ||
-    draft.reduceTransparency !== settings.reduceTransparency;
+  const setField =
+    (field: keyof Settings) =>
+    (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
+      setSaved(false);
+      setDraft((d) => ({ ...d, [field]: e.target.value }));
+    };
 
-  const setField = (key: keyof Settings) => (e: ChangeEvent<HTMLInputElement>) => {
-    setSaved(false);
-    setDraft((d) => ({ ...d, [key]: e.target.value }));
-  };
+  const isDirty = JSON.stringify(draft) !== JSON.stringify(settings);
 
   const handleSave = () => {
-    setSettings(() => ({ ...draft }));
+    setSettings(draft);
     setSaved(true);
-    setTimeout(() => setSaved(false), 2000);
+    setTimeout(() => setSaved(false), 2500);
   };
 
   const handleCancel = () => {
     setDraft({ ...settings });
-    setSaved(false);
   };
 
   return (
@@ -379,8 +376,7 @@ function SettingsCard({ settings, setSettings }: Props) {
         </label>
       </div>
       <p className="rounded-md border border-white/[0.06] bg-slate-900/50 px-3 py-2 text-[11px] leading-relaxed text-slate-400">
-        <span className="font-semibold text-slate-300">PageSpeed API key</span> — tersimpan aman di backend Wrangler secret.
-        Atur via: <code className="text-sky-400">npx wrangler secret put PAGESPEED_API_KEY</code>
+        <span className="font-semibold text-slate-300">Google PageSpeed API</span> — terintegrasi secara otomatis via cloud backend.
       </p>
       <label className="flex cursor-pointer items-center gap-2 text-[11px] text-slate-300">
         <input

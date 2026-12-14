@@ -75,6 +75,15 @@ export function requestCancelDeepDiagnose(domain: string): void {
   void chrome.runtime.sendMessage({ type: 'cancel-deep-diagnose', domain }).catch(() => {});
 }
 
+/** Kirim pesan diskusi AI atau pemicu re-scan ke background worker. */
+export function requestDeepDiagnoseChat(domain: string, text: string, isRescan = false): void {
+  if (!inExtension) {
+    void defaultRunner.sendChatMessage(domain, text, isRescan);
+    return;
+  }
+  void chrome.runtime.sendMessage({ type: 'deep-diagnose-chat', domain, text, isRescan }).catch(() => {});
+}
+
 export interface InspectTarget {
   tabId: number;
   url: string;

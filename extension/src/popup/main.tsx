@@ -6,9 +6,14 @@ import './styles.css';
 // PiP mode: popup dimuat di jendela melayang mandiri (?pip=1).
 // Lebar body harus 100% (bukan fixed 760px).
 export const isPipMode = window.location.search.includes('pip=1');
+export const isFullMode = window.location.search.includes('full=1');
 if (isPipMode) {
   document.documentElement.classList.add('pip-mode');
   document.body.classList.add('pip-mode');
+}
+if (isFullMode) {
+  document.documentElement.classList.add('full-mode');
+  document.body.classList.add('full-mode');
 }
 
 // Jaring pengaman: error render di satu komponen tidak boleh mematikan

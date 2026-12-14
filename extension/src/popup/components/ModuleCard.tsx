@@ -10,6 +10,7 @@ import {
   type StoredPropagation,
 } from '../../lib/dns-propagation';
 import { lookupIp, type IpGeo } from '../../lib/ip-geo';
+import { useStoredState } from '../../lib/hooks';
 import { storageGet, storageSet } from '../../lib/storage';
 import CardBoundary from './CardBoundary';
 import Icon, { type IconName } from './Icon';
@@ -50,7 +51,8 @@ export default function ModuleCard({ title, note, tooltip, result, domain, sessi
   return (
     <section className={`glass-card ${className}`}>
       <header className="flex items-center gap-2 border-b border-white/[0.06] px-3 py-2">
-        <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-300">{title}</h2>
+        <span className="panel-icon"><Icon name="scope" size={13} /></span>
+        <h2 className="panel-title">{title}</h2>
         {tooltip && (
           <span title={tooltip} className="cursor-help text-[10px] leading-none text-slate-600 transition-colors hover:text-slate-400">
             ⓘ
@@ -846,8 +848,11 @@ const DNS_SUB = ['records', 'whois', 'propagation', 'ip'] as const;
 type DnsSubTab = (typeof DNS_SUB)[number];
 
 function DnsView({ d, domain, sessionId }: { d: DnsDetail; domain: string; sessionId: string }) {
-  const [subTab, setSubTab] = useState<DnsSubTab>('records');
+  const [storedSubTab, setSubTab, subTabLoaded] = useStoredState<DnsSubTab>('ui:dns-sub-tab', 'records');
   const [copied, setCopied] = useState(false);
+  const subTab = DNS_SUB.includes(storedSubTab) ? storedSubTab : 'records';
+
+  if (!subTabLoaded) return null;
 
   const copySummary = () => {
     let text = `=== DNS & WHOIS SUMMARY FOR: ${domain} ===\n`;
@@ -1283,7 +1288,8 @@ function ScoreGauge({ label, score }: { label: string; score: number | null }) {
 const inExtension = typeof chrome !== 'undefined' && !!chrome.runtime?.id;
 
 function PageSpeedPanel({ domain }: { domain: string }) {
-  const [activeTab, setActiveTab] = useState<'mobile' | 'desktop'>('mobile');
+  const [storedActiveTab, setActiveTab, activeTabLoaded] = useStoredState<'mobile' | 'desktop'>('ui:pagespeed-strategy', 'mobile');
+  const activeTab = storedActiveTab === 'desktop' ? 'desktop' : 'mobile';
   const [state, setState] = useState<'idle' | 'busy' | 'done' | 'error'>('idle');
   const [scores, setScores] = useState<{
     performance: number | null;
@@ -1355,7 +1361,19 @@ function PageSpeedPanel({ domain }: { domain: string }) {
     setActiveTab(strat);
     const targetKey = pagespeedKey(domain, strat);
 
-    // Set state ke 'busy' di storage terlebih dahulu agar UI merespons langsung
+    setState('busy');
+    setError('');
+    setScores({ performance: null, accessibility: null, bestPractices: null, seo: null });
+    setMetrics([]);
+
+    // Kirim langsung sebelum popup sempat ditutup. Background worker memiliki
+    // lifecycle request dan menulis status busy/final ke storage.
+    if (inExtension) {
+      void chrome.runtime.sendMessage({ type: 'start-pagespeed-scan', domain, strategy: strat });
+      return;
+    }
+
+    // Mode dev:ui tidak memiliki background worker.
     const initialBusyState = {
       state: 'busy',
       scores: { performance: null, accessibility: null, bestPractices: null, seo: null },
@@ -1363,18 +1381,6 @@ function PageSpeedPanel({ domain }: { domain: string }) {
       error: '',
     };
     await storageSet(targetKey, initialBusyState);
-
-    // Di extension: jalankan di Background Service Worker agar popup aman ditutup
-    if (inExtension) {
-      void chrome.runtime.sendMessage({ type: 'start-pagespeed-scan', domain, strategy: strat });
-      return;
-    }
-
-    // Di mode dev:ui (luar extension): jalankan request inline langsung di popup
-    setState('busy');
-    setError('');
-    setScores({ performance: null, accessibility: null, bestPractices: null, seo: null });
-    setMetrics([]);
 
     if (abortControllerRef.current) {
       abortControllerRef.current.abort();
@@ -1441,6 +1447,8 @@ function PageSpeedPanel({ domain }: { domain: string }) {
       setError(errStr);
     }
   };
+
+  if (!activeTabLoaded) return null;
 
   if (state === 'idle') {
     return (

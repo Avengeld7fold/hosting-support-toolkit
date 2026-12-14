@@ -9,7 +9,7 @@ export interface PageSpeedScores {
 }
 
 export interface PageSpeedResult {
-  state: 'done' | 'error';
+  state: 'busy' | 'done' | 'error';
   scores: PageSpeedScores;
   metrics: { label: string; value: string }[];
   error?: string;
@@ -21,6 +21,13 @@ export function pagespeedKey(domain: string, strategy: 'mobile' | 'desktop'): st
 
 export async function runPageSpeed(domain: string, strategy: 'mobile' | 'desktop'): Promise<void> {
   const storageKey = pagespeedKey(domain, strategy);
+
+  await storageSet(storageKey, {
+    state: 'busy',
+    scores: { performance: null, accessibility: null, bestPractices: null, seo: null },
+    metrics: [],
+    error: '',
+  });
 
   try {
     const backendUrl = getBackendUrl();

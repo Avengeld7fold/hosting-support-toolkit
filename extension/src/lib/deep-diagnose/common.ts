@@ -4,6 +4,15 @@ import type { DeepDiagnosis } from '../ai';
 
 // ---- State types (persistence surface — dibaca popup dari chrome.storage) ----
 
+export interface ChatMessage {
+  id: string;
+  sender: 'user' | 'ai';
+  text: string;
+  timestamp: number;
+  isRescan?: boolean;
+  suggestedActions?: string[];
+}
+
 export interface DiagnoseRun {
   domain: string;
   status: 'running' | 'done' | 'error';
@@ -13,6 +22,8 @@ export interface DiagnoseRun {
   result?: DeepDiagnosis;
   error?: string;
   raw?: string;
+  chatHistory?: ChatMessage[];
+  chatBusy?: boolean;
 }
 
 export interface InvestStep {

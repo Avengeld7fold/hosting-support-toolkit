@@ -15,6 +15,7 @@ import type {
 import { netdiagKey } from '../../lib/netdiag';
 import ModuleCard from '../components/ModuleCard';
 import NetworkToolsCard from '../components/NetworkToolsCard';
+import Icon from '../components/Icon';
 
 interface Props {
   state: ScanSessionsState;
@@ -242,29 +243,30 @@ export default function ScanTab({ state, setState, loaded, settings, setSettings
       </div>
 
       <form
-        className="flex gap-2"
+        className="flex items-center gap-2"
         onSubmit={(e) => {
           e.preventDefault();
           startScan(active);
         }}
       >
-        <input
-          value={active.input}
-          onChange={(e) => {
-            let v = e.target.value;
-            // Strip protocol, path, query, fragment, dan trailing slash secara real-time
-            v = v.replace(/^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//, '');
-            v = v.split('/')[0].split('?')[0].split('#')[0];
-            patchSession(active.id, (s) => ({ ...s, input: v }));
-            setInvalidId(null);
-          }}
-          placeholder="contoh: namadomain.com"
-          spellCheck={false}
-          autoFocus
-          className={`h-9 flex-1 rounded-md border bg-slate-900 px-3 text-sm outline-none placeholder:text-slate-600 focus:border-sky-500 ${
-            invalidId === active.id ? 'border-rose-500' : 'border-white/[0.05]'
-          }`}
-        />
+        <div className={`mac-search-field flex-1 ${invalidId === active.id ? 'has-error' : ''}`}>
+          <Icon name="magnifier" size={16} className="mac-search-icon" />
+          <input
+            value={active.input}
+            onChange={(e) => {
+              let v = e.target.value;
+              // Strip protocol, path, query, fragment, dan trailing slash secara real-time
+              v = v.replace(/^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//, '');
+              v = v.split('/')[0].split('?')[0].split('#')[0];
+              patchSession(active.id, (s) => ({ ...s, input: v }));
+              setInvalidId(null);
+            }}
+            placeholder="contoh: namadomain.com"
+            spellCheck={false}
+            autoFocus
+            className="h-full min-w-0 flex-1 border-0 bg-transparent px-0 text-sm outline-none placeholder:text-slate-500 focus:border-0 focus:outline-none"
+          />
+        </div>
         <button
           type="submit"
           disabled={scanning}

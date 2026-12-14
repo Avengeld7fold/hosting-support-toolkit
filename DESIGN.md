@@ -173,11 +173,27 @@ Palet monokromatik dominan dengan satu aksen biru Apple dan tiga warna semantik 
 
 Layout berpusat pada viewport tetap 760px lebar (ukuran maksimal popup Chrome extension). Tidak ada responsive breakpoint selain adaptasi untuk jendela mandiri PiP (width: 100%).
 
+### Dashboard Frame Reference
+
+Shell utama mengikuti dashboard Ticket yang disetujui pada 2026-10-01:
+
+- Body memiliki ambient navy background dan inset frame tipis dengan traffic lights macOS.
+- Topbar satu baris berisi logo, product name, domain badge, versi, transparency toggle, dan PiP control.
+- Navigasi memakai enam tab berikon berbentuk rectangular, bukan capsule. Tab aktif memiliki blue-tinted fill dan underline biru menyala.
+- Main content memakai padding rapat; semua tab memakai kartu radius 10px, border biru tipis, shadow restrained, inner surface radius 7px, dan header berikon kotak biru bila kartu memiliki judul.
+- Neutral surface di dalam kartu memakai tingkat navy yang sama dengan Ticket; jangan memakai panel abu-abu dari `bg-slate-*`, `bg-black/*`, atau `bg-white/*`. Abu-abu tetap boleh untuk teks sekunder, sedangkan rose/amber/emerald tetap dipakai sebagai warna status.
+- Theme toggle memakai `ui:theme` dengan dark sebagai default. Light mode mengikuti palet macOS: `#f5f5f7` canvas, white surface, `#1d1d1f` primary text, `#6e6e73` secondary text, dan Apple blue `#0071e3`; semua card/input/nav/status harus tetap terbaca pada kedua tema.
+- Dark mode mengikuti graphite macOS Settings: `#1c1c1e` canvas, `#2c2c2e` card, `#3a3a3c` field, `#f5f5f7` primary text, `#a1a1a6` secondary text, `#8e8e93` muted text, dan `#0a84ff` active blue. Hindari navy gradient sebagai warna dasar dark mode.
+- Transcript textarea memakai outline biru permanen, radius 7px, dan batas 10.000 karakter.
+- Ticket Preview selalu terlihat; subject dan body dipisahkan setelah generate, dengan aksi copy masing-masing.
+
+Aturan frame ini lebih tinggi prioritasnya daripada deskripsi lama tentang segmented capsule navigation atau radius 24px. Scan, Inspect, Ticket, Translate, Reference, dan Tools memakai contract visual dashboard yang sama; variasi hanya mengikuti kebutuhan konten.
+
 **Grid:** Single-column dengan padding horizontal 16px (p-4) di main. Header sticky di atas dengan padding 20px horizontal, 12px vertikal.
 
-**Navigation:** Segmented control horizontal ala macOS — deretan tombol capsule di bawah header. 5 tab: Scan, Inspect, Ticket, Reference, Tools. Reference mengkonsolidasi Cheat Sheet, Glossary, dan Macros dengan sub-navigation internal.
+**Navigation:** Enam tab rectangular berikon di bawah header: Scan, Inspect, Ticket, Translate, Reference, dan Tools. Tab aktif memakai selected material netral seperti toolbar macOS; Apple Blue hanya muncul pada ikon aktif. Jangan gunakan blue fill, gradient, glow, atau underline neon.
 
-**Sub-navigation:** Di dalam Reference tab dan DNS ModuleCard, mini-tab bar horizontal di dalam glass-item — tombol capsule kecil (10px, px-2.5 py-1) dengan active state kapsul kaca mengikuti pola segmented control utama.
+**Sub-navigation:** Di dalam Reference tab dan DNS ModuleCard, mini-tab bar horizontal di dalam glass-item memakai tombol compact radius 5-6px dengan active state biru, bukan capsule.
 
 **Spacing rhythm:** Gap antar elemen konsisten mengikuti kelipatan 4px (Tailwind spacing scale): gap-1 (4px) antar chip/chip-group, gap-1.5 (6px) antar toolbar items, gap-2 (8px) antar baris konten, gap-2.5 (10px) antar seksi, gap-3 (12px) antar kartu di grid.
 
@@ -352,6 +368,15 @@ Setiap header ModuleCard menampilkan ikon `ⓘ` kecil (`text-slate-600`, hover k
 - **Bahasa:** Seluruh konten (command, error explanation, macro body) dalam Bahasa Indonesia.
 
 ## Do's and Don'ts
+
+### Current macOS visual system (2026-10-02)
+
+- Shared control geometry lives in `extension/src/popup/styles.css`; do not create per-tab copies of card, input, button, or navigation geometry.
+- Dark surfaces use graphite: canvas `#1c1c1e`, card `#2c2c2e`, raised item `#343436`, field `#3a3a3c`, and inset `#1c1c1e`.
+- Primary text is `#f5f5f7`, secondary text is `#a1a1a6`, muted text is `#8e8e93`, and primary action/focus is Apple blue `#0a84ff`.
+- Domain/search inputs use `.mac-search-field`: 42px pill, magnifier icon, subtle idle border, and a blue focus ring. Keep it as the single search control pattern.
+- Main cards use 18px radius; shared items/insets use 12px; compact controls use 9-11px. Keep status colors semantic and separate from neutral surfaces.
+- Light mode keeps the same geometry and swaps only the palette to Apple light surfaces.
 
 ### Do:
 - **Do** pakai SF Pro Text/Display via system font stack — tidak perlu Google Fonts atau @font-face. `-apple-system` dan `BlinkMacSystemFont` sudah merender San Francisco identik dengan SF Pro di macOS.

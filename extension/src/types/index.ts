@@ -225,6 +225,16 @@ export interface MacroItem {
   category: string;
 }
 
+export interface CustomShortcutSpec {
+  key: string;
+  code?: string;
+  ctrl: boolean;
+  meta: boolean;
+  shift: boolean;
+  alt: boolean;
+  label: string;
+}
+
 export interface Settings {
   signatureName: string;
   signatureRole: string;
@@ -237,6 +247,9 @@ export interface Settings {
   translateWorkLang?: string; // bahasa teknisi, default 'id'
   translateForeignLang?: string; // bahasa client, default 'en'
   translateTone?: string; // 'none' (default) | 'sopan' | 'friendly' | 'empati' | 'teknis'
+  translateCustomInstruction?: string; // Custom System Instruction / Persona prompt
+  translatePreset?: 'hosting' | 'professional' | 'casual' | 'custom'; // Preset mode
+  translateShortcut?: CustomShortcutSpec; // Custom Keyboard Shortcut
 }
 
 // ---- Modul 19 — Console & Network Inspector (chrome.debugger, Fase 5) ----

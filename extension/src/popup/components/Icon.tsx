@@ -20,6 +20,9 @@ export type IconName =
   | 'sealCheck'
   | 'check'
   | 'xmark'
+  | 'minus'
+  | 'fullscreen'
+  | 'moon'
   | 'warning'
   | 'code'
   | 'bulb'
@@ -37,6 +40,12 @@ export type IconName =
   | 'personGear'
   | 'mail'
   | 'phone'
+  | 'inspect'
+  | 'chat'
+  | 'translate'
+  | 'book'
+  | 'wrench'
+  | 'sun'
   | 'diagnose';
 
 // Sebagian ikon memakai fill (currentColor) alih-alih stroke.
@@ -126,6 +135,9 @@ const PATHS: Record<IconName, JSX.Element> = {
   ),
   check: <path d="m5.2 12.6 4.1 4.1L18.8 6.9" />,
   xmark: <path d="M6.4 6.4 17.6 17.6M17.6 6.4 6.4 17.6" />,
+  minus: <path d="M5.5 12h13" />,
+  fullscreen: <path d="M8.5 4.5H4.5v4M15.5 4.5h4v4M8.5 19.5H4.5v-4M15.5 19.5h4v-4" />,
+  moon: <path d="M19.3 15.4A7.5 7.5 0 0 1 8.6 4.7 7.5 7.5 0 1 0 19.3 15.4Z" />,
   warning: (
     <>
       <path d="M12 4.7 20.6 19.4a.7.7 0 0 1-.6 1.05H4a.7.7 0 0 1-.6-1.05Z" />
@@ -208,6 +220,40 @@ const PATHS: Record<IconName, JSX.Element> = {
   ),
   phone: (
     <path d="M7.4 4.7c.5 0 .95.32 1.1.8l.9 2.7a1.2 1.2 0 0 1-.3 1.24l-1.15 1.1a11 11 0 0 0 4.4 4.4l1.1-1.15a1.2 1.2 0 0 1 1.24-.3l2.7.9c.48.15.8.6.8 1.1v2.6a1.6 1.6 0 0 1-1.75 1.6C10.6 19.3 4.7 13.4 4.05 6.45A1.6 1.6 0 0 1 5.65 4.7Z" />
+  ),
+  inspect: (
+    <>
+      <path d="M6.2 4.5h8.5a1.4 1.4 0 0 1 1.4 1.4v8.5" />
+      <path d="M5 7.2v10.6a1.4 1.4 0 0 0 1.4 1.4h7" />
+      <path d="M8.2 9h5M8.2 12h4" />
+      <circle cx="16.2" cy="16.2" r="3" />
+      <path d="m18.4 18.4 2 2" />
+    </>
+  ),
+  chat: (
+    <>
+      <path d="M5.3 5.2h13.4a1.6 1.6 0 0 1 1.6 1.6v8.1a1.6 1.6 0 0 1-1.6 1.6H10l-4.4 3v-3H5.3a1.6 1.6 0 0 1-1.6-1.6V6.8a1.6 1.6 0 0 1 1.6-1.6Z" />
+      <path d="M8 9h8M8 12.4h5.8" />
+    </>
+  ),
+  translate: (
+    <>
+      <path d="M4.2 6.8h8.6M8.5 4.2v2.6M6.2 6.8c.8 3 2.5 5.1 5.2 6.5M11.5 6.8c-.8 3-2.5 5.1-5.2 6.5" />
+      <path d="m13.2 19.8 3.2-8 3.2 8M14.4 17h4" />
+    </>
+  ),
+  book: (
+    <>
+      <path d="M4.4 5.5A2.5 2.5 0 0 1 6.9 3h4.6v16H6.9a2.5 2.5 0 0 0-2.5 2Z" />
+      <path d="M19.6 5.5A2.5 2.5 0 0 0 17.1 3h-4.6v16h4.6a2.5 2.5 0 0 1 2.5 2Z" />
+    </>
+  ),
+  wrench: <path d="M14.2 5.1a4.3 4.3 0 0 0-5.3 5.3L4 15.3a2.2 2.2 0 1 0 3.1 3.1l4.9-4.9a4.3 4.3 0 0 0 5.3-5.3l-2.6 2.6-2.4-.6-.6-2.4Z" />,
+  sun: (
+    <>
+      <circle cx="12" cy="12" r="3.5" />
+      <path d="M12 2.7v2M12 19.3v2M2.7 12h2M19.3 12h2M5.4 5.4l1.4 1.4M17.2 17.2l1.4 1.4M18.6 5.4l-1.4 1.4M6.8 17.2l-1.4 1.4" />
+    </>
   ),
   // App-mark: denyut sinyal di dalam lup — "mendiagnosa website"
   diagnose: (

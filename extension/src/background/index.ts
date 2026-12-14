@@ -38,7 +38,8 @@ interface Message {
   openNewTab?: boolean;
   transcript?: string;
   tones?: string[];
-  template?: 'v1' | 'v2';
+  text?: string;
+  isRescan?: boolean;
 }
 
 chrome.runtime.onMessage.addListener(
@@ -101,6 +102,19 @@ chrome.runtime.onMessage.addListener(
       sendResponse({ ok: true });
       return false;
     }
+    if (message?.type === 'deep-diagnose-chat' && typeof message.domain === 'string' && typeof message.text === 'string') {
+      const d = message.domain;
+      diagnosing.add(d);
+      syncKeepalive();
+      void defaultRunner.sendChatMessage(d, message.text, message.isRescan === true)
+        .catch(() => undefined)
+        .finally(() => {
+          diagnosing.delete(d);
+          syncKeepalive();
+        });
+      sendResponse({ ok: true });
+      return false;
+    }
     if (message?.type === 'start-inspect' && typeof message.url === 'string') {
       const openNewTab = message.openNewTab === true;
       const reload = message.reload === true;
@@ -145,7 +159,7 @@ chrome.runtime.onMessage.addListener(
     if (message?.type === 'generate-ticket' && typeof message.transcript === 'string') {
       ticketRunning++;
       syncKeepalive();
-      void runTicketGeneration(message.transcript, Array.isArray(message.tones) ? message.tones : [], message.template === 'v2' ? 'v2' : 'v1')
+      void runTicketGeneration(message.transcript)
         .finally(() => {
           ticketRunning = Math.max(0, ticketRunning - 1);
           syncKeepalive();

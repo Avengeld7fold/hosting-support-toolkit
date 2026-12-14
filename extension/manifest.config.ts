@@ -43,7 +43,15 @@ export default defineManifest({
     {
       // Bubble pemicu Picture-in-Picture & Snipping Screenshot Tool overlay.
       matches: ['http://*/*', 'https://*/*'],
-      js: ['src/content-scripts/bubble.ts', 'src/content-scripts/snipper.ts', 'src/content-scripts/translator.ts'],
+      js: ['src/content-scripts/bubble.ts', 'src/content-scripts/snipper.ts'],
+      run_at: 'document_idle',
+    },
+    {
+      // Translator: berjalan di top frame saja (all_frames: false default).
+      // all_frames: true menyebabkan popup lambat karena translator dimuat
+      // di SETIAP iframe (LiveChat bisa punya 30+ iframe).
+      matches: ['http://*/*', 'https://*/*'],
+      js: ['src/content-scripts/translator.ts'],
       run_at: 'document_idle',
     },
   ],
@@ -60,11 +68,11 @@ export default defineManifest({
       description: 'Snipping Screenshot — pilih area di halaman',
     },
     'translate-selection': {
-      // Cmd+Shift+T TIDAK BISA dipakai — itu shortcut bawaan Chrome (buka tab
-      // tertutup) dan tak bisa ditimpa extension. Y dipilih karena bebas;
-      // user boleh remap di chrome://extensions/shortcuts.
-      suggested_key: { default: 'Ctrl+Shift+Y', mac: 'Command+Shift+Y' },
-      description: 'Terjemahkan teks yang diblok → salin ke clipboard',
+      // Cmd+Shift+Y TIDAK bisa di macOS — diklaim Sticky Notes.
+      // Cmd+Shift+T diklaim Chrome (buka tab tertutup).
+      // L = bebas di macOS & Chrome; user boleh remap di chrome://extensions/shortcuts.
+      suggested_key: { default: 'Ctrl+Shift+L', mac: 'Command+Shift+L' },
+      description: 'Terjemahkan teks yang diblok → ganti langsung / salin',
     },
   },
   // Popup HTML harus bisa dimuat di iframe dalam jendela Document PiP.

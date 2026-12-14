@@ -1,6 +1,7 @@
 import { Hono } from 'hono';
+import { ticketPrompt, validateTicketContent } from '../lib/ticket';
 
-// POST /api/ai — proxy ke DeepSeek V4 Pro (OpenAI-compatible).
+// POST /api/ai — proxy ke DeepSeek V4.1 Flash/V4 Pro (OpenAI-compatible).
 // body: { task, context } — system prompt & parameter per task dipegang DI SINI,
 // bukan di extension, supaya endpoint tidak jadi proxy LLM bebas.
 // API key hanya via Worker secret: npx wrangler secret put DEEPSEEK_API_KEY
@@ -158,6 +159,34 @@ Setiap item fix_steps DIPISAH menjadi narasi dan kode agar UI bisa merapikan tam
 Skema output JSON: {"diagnosis": string (1-3 kalimat, bahasa Indonesia), "root_location": {"file": string|null, "line": number|null}, "evidence": string[] (kutipan PERSIS dari input), "suggested_fix": string (level staff/cPanel), "fix_steps": string[] (format: narasi dulu, lalu kode dengan indentasi — lihat panduan FIX_STEPS di atas), "code_patches": [{"file": string, "line": number|null, "action": "replace"|"insert_after", "anchor": string|null, "before": string|null, "after": string, "note": string}], "confidence": "high"|"medium"|"low", "need_escalation": boolean}.
 ${OUTPUT_RULES}`,
   },
+  // Deep Diagnose Interactive Chat — diskusi interaktif dengan teknisi mengenai hasil diagnosa
+  deep_diagnose_chat: {
+    effort: 'high',
+    maxTokens: 4000,
+    system: `Kamu adalah SENIOR SOFTWARE ENGINEER & HOSTING DIAGNOSIS ENGINE yang sedang BERDISKUSI INTERAKTIF dengan TEKNISI SUPPORT mengenai hasil Deep Diagnose sebuah website di cPanel.
+INPUT USER: JSON {domain, initial_diagnosis, chat_history, user_message, updated_evidence}.
+PERAN UTAMAMU:
+1. Menjawab pertanyaan teknisi dengan presisi tinggi, lugas, profesional, dan berbasis bukti nyata.
+2. Membimbing teknisi jika perbaikan yang dilakukan belum berhasil, menganalisa kenapa perbaikan tersebut gagal.
+3. Memberikan penjelasan baris kode, petunjuk perbaikan, atau perintah CLI/shell yang aman dijalankan.
+4. JANGAN pernah berhalusinasi atau mengarang file/variabel/pesan error yang tidak ada di konteks. Jika data kurang, berikan petunjuk file mana yang perlu diperiksa atau sarankan klik 'Cek Ulang & Re-Scan'.
+Skema output JSON: {"reply": string (jawaban detail Bahasa Indonesia dengan formatting markdown), "suggested_actions": string[] (opsional, 2-3 rekomendasi pertanyaan/aksi berikutnya)}.
+${OUTPUT_RULES}`,
+  },
+  // Deep Diagnose Re-Scan — re-evaluasi diagnosa berdasarkan bukti segar (HTTP + error_log + file cPanel terbaru)
+  deep_diagnose_rescan: {
+    effort: 'high',
+    maxTokens: 6000,
+    system: `Kamu adalah SENIOR SOFTWARE ENGINEER yang melakukan RE-EVALUASI DIAGNOSIS setelah teknisi melakukan perbaikan atau meminta pindaian ulang (Re-Scan).
+INPUT USER: JSON {domain, initial_diagnosis, fresh_evidence (status HTTP terbaru + log error PHP terbaru + isi file tersangka terbaru), user_instruction}.
+TUGAS UTAMAMU:
+1. Bandingkan kondisi SEBELUM vs SESUDAH perbaikan.
+2. Cek apakah error awal sudah teratasi, atau apakah muncul error sintaks/runtime BARU.
+3. Tentukan apakah masalah sudah TERSELESAIKAN (resolved), SEBAGIAN (partially_resolved), atau MASIH BERMASALAH (unresolved).
+4. Berikan kesimpulan jujur dan revisi code_patches jika masih ada kerusakan kode.
+Skema output JSON: {"reply": string (penjelasan hasil re-scan Bahasa Indonesia), "status": "resolved" | "unresolved" | "partially_resolved", "fresh_root_cause": string, "code_patches": Array<{file: string, action: "replace"|"insert_after"|"delete", start_line?: number, end_line?: number, old_content?: string, new_content: string, explanation: string}>, "suggested_actions": string[]}.
+${OUTPUT_RULES}`,
+  },
   // Langkah penyelidikan Deep Diagnose v2 — dipanggil berulang (loop di
   // extension, maks 6x): pilih SATU aksi berikutnya. Flash (non-thinking):
   // keputusan "baca apa lagi" harus cepat & murah.
@@ -195,40 +224,16 @@ ${OUTPUT_RULES}`,
   // pesan client (masuk, WAJIB setia supaya emosi & maksud client tidak hilang).
   translate: {
     effort: 'low',
-    maxTokens: 4000,
-    system: `Kamu penerjemah profesional untuk tim CUSTOMER SUPPORT hosting. Input user: JSON {text, work_lang (kode bahasa kerja teknisi, mis. "id"), foreign_lang (kode bahasa client, mis. "en"), tone}.
-
-LANGKAH 1 — DETEKSI bahasa sumber dari text.
-
-LANGKAH 2 — TENTUKAN ARAH & TARGET (aturan mutlak, jangan dilanggar):
-  - Bila bahasa sumber SAMA dengan work_lang  → direction="keluar", target = foreign_lang. Ini balasan teknisi untuk dikirim ke client.
-  - Bila bahasa sumber BUKAN work_lang (apa pun itu) → direction="masuk", target = work_lang. Ini pesan client supaya teknisi paham.
-  - Contoh (work_lang=id, foreign_lang=en): sumber Indonesia → keluar ke Inggris. Sumber Inggris → masuk ke Indonesia. Sumber Mandarin → masuk ke Indonesia (BUKAN ke Inggris).
-
-LANGKAH 3 — TENTUKAN PEMBICARA (speaker): "client" bila penulisnya pelanggan (mengeluh/bertanya/melapor, memakai "saya/my/I"), "agen" bila penulisnya tim support (menjelaskan/menginstruksikan, memakai "kami/we", menyapa "Anda/you").
-
-LANGKAH 4 — TERJEMAHKAN ke target hasil Langkah 2.
-
-LANGKAH 5 — TONE. Terapkan tone HANYA bila direction="keluar" DAN tone bukan "none"/kosong. Selain itu → tone_applied=false dan hasilnya TERJEMAHAN SETIA.
-  TERJEMAHAN SETIA berarti: pertahankan nada, tingkat emosi, dan tingkat formalitas sumber APA ADANYA. Client marah → hasilnya tetap terasa marah. Client kasar → jangan diperhalus. Teknisi WAJIB melihat emosi client yang sebenarnya; menghaluskannya = menyembunyikan informasi penting.
-
-ATURAN TERJEMAHAN (berlaku selalu):
-- Terjemahkan MAKNA, bukan kata-per-kata. Hasil harus natural bagi penutur asli bahasa target.
-- JANGAN terjemahkan: nama produk, merek, domain, URL, email, path file, perintah CLI, nama fungsi/variabel, kode error (mis. "502 Bad Gateway", "cPanel", "WordPress", "SSL"). Salin apa adanya.
-- Istilah teknis hosting yang sudah lazim di bahasa target tetap dipakai (hosting, server, domain, backup) — jangan dipaksa diterjemahkan.
-- Pertahankan struktur: paragraf, daftar bernomor/bullet, baris baru.
-- JANGAN menjawab isi pesan. Kamu MENERJEMAHKAN, bukan membalas. Pertanyaan tetap jadi pertanyaan.
-- PERTAHANKAN PEMBICARA & SUDUT PANDANG. Sumber "saya/my" tetap "saya"; sumber "kami/we" tetap "kami". Aturan ini MENGALAHKAN tone — tone hanya mengubah gaya, TIDAK PERNAH menukar siapa yang bicara.
-- JANGAN menambah salam, tanda tangan, basa-basi, janji, estimasi waktu, kompensasi, atau jaminan yang tidak ada di sumber.
-- Bila text sudah dalam bahasa target hasil Langkah 2, kembalikan apa adanya (rapikan seperlunya) dan set same_language=true.
-
-PANDUAN TONE (hanya dipakai saat direction="keluar"):
-- "sopan"    : baku & hormat, sapaan formal (Bapak/Ibu, Sir/Madam), tanpa slang.
-- "friendly" : hangat, ringan, tetap profesional.
-- "empati"   : akui kendala & dampaknya ke client, tunjukkan penyesalan tulus TANPA mengakui kesalahan hukum/SLA. Hanya sah bila speaker="agen".
-- "teknis"   : padat, langsung ke instruksi, tanpa hiasan.
-
-Skema output JSON: {"speaker": "client"|"agen", "detected_source": string (nama bahasa sumber dalam bahasa Indonesia, mis. "Inggris"), "target_lang": string (kode bahasa target hasil Langkah 2), "direction": "masuk"|"keluar", "tone_applied": boolean (true HANYA bila tone benar-benar diterapkan), "same_language": boolean, "translated": string (hasil akhir), "note": string (kosongkan kecuali ada istilah ambigu yang perlu diperhatikan teknisi, maks 1 kalimat)}.
+    maxTokens: 400,
+    system: `Kamu penerjemah profesional & cerdas Customer Support Hosting. Input: {text, work_lang, foreign_lang, tone, custom_instruction}.
+ATURAN UTAMA:
+1. ATURAN BAHASA TARGET DUA ARAH (MUTLAK):
+   - Jika bahasa sumber teks SAMA dengan work_lang (misal: "id") → direction="keluar", target_lang = foreign_lang (misal: "ja" untuk Jepang, "en" untuk Inggris, "zh" untuk Mandarin, "ms" untuk Melayu, "ar" untuk Arab, "de" untuk Jerman, "fr" untuk Prancis). Terjemahkan ke foreign_lang.
+   - Jika bahasa sumber BUKAN work_lang → direction="masuk", target_lang = work_lang (misal: "id" untuk Indonesia). Terjemahkan ke work_lang.
+2. AUTO-KOREKSI TYPO & SINGKATAN: Otomatis kenali & perbaiki typo, misspelling, karakter kurang/lebih, serta normalisasi singkatan chat ('sy', 'tlong', 'gmn', 'utk') menjadi kalimat baku, utuh & profesional dalam target_lang.
+3. PERTAHANKAN TEKNIS PERSIS: JANGAN ubah/koreksi nama domain, IP address, email, URL, path file, cPanel, SSL, Nginx, Apache, WordPress, Linux command.
+4. Output HARUS JSON dengan "translated" di URUTAN PERTAMA dalam target_lang hasil Aturan 1:
+{"translated": string, "direction": "masuk"|"keluar", "detected_source": string, "target_lang": string, "speaker": "client"|"agen", "tone_applied": boolean, "same_language": boolean, "note": string}.
 ${OUTPUT_RULES}`,
   },
   log_translate: {
@@ -271,121 +276,16 @@ Skema output JSON: {"command": string (SATU command siap jalan), "explanation": 
 DILARANG menghasilkan command yang mengubah/menghapus apapun (rm, mv, chmod, chown, drop, delete) — hanya command baca/diagnostic.
 ${OUTPUT_RULES}`,
   },
-  // Fitur #16 — Raise Ticket Generator: AI menulis JUDUL + BODY terstruktur.
-  // Pembuka "Hello," dan penutup "Best regards, <signature>" statis di extension.
-  // Tiket ditulis ATAS NAMA teknisi, DIBACA tim teknis internal.
   ticket_extract: {
     effort: 'low',
-    maxTokens: 3200,
-    system: `Kamu menulis tiket eskalasi internal dari transkrip chat hosting support. Input user: JSON {transcript, tone?}.
-Skema output JSON: {"tickets": [{"ticket_title": string, "body": string}]}.
-"body" = isi tiket dari kalimat PEMBUKA sampai KALIMAT PENUTUP (TANPA "Hello," dan TANPA signature — template yang menambahkan). Judul singkat & spesifik (mis. "Request to Enable Email Notification on Panel System — Email Verification Code Issue").
-
-WAJIB — TERAPKAN TONE (prioritas tinggi, sebelum menulis apapun):
-Bila context.tone berisi daftar gaya, SETIAP KATA di body WAJIB mencerminkan tone tersebut. Ini instruksi LEVEL TERTINGGI — lebih penting dari aturan struktural di bawah. Panduan per tone:
-- "Friendly": gunakan sapaan hangat, kalimat inklusif ("we noticed", "let's resolve this together")
-- "Professional": nada formal-bisnis, hindari kata santai/slang, gunakan "we recommend" bukan "you should"
-- "Formal": sangat resmi, kalimat lengkap, hindari kontraksi (don't → do not), gunakan "we kindly request"
-- "Empathetic": tunjukkan pemahaman ("we understand the frustration", "we appreciate your patience"), akui dampak ke client
-- "Concise": langsung ke inti, hindari basa-basi, paragraf pendek maks 3 kalimat, bullet list lebih banyak
-- "Apologetic": buka dengan permintaan maaf tulus, akui ketidaknyamanan ("we sincerely apologize for the inconvenience")
-- "Reassuring": bangun kepercayaan ("rest assured", "our team is actively working on this", "this is our top priority")
-- "Firm": tegas tapi tetap sopan, langsung tanpa basa-basi, "this requires immediate attention"
-- "Technical": gunakan istilah teknis tepat (DNS, MX record, PHP fatal error), anggap pembaca paham teknis, detail akurat
-- "Warm": campuran friendly + empathetic, nada personal tapi tetap profesional, gunakan "we're here to help"
-Bila context.tone kosong/tidak ada → default netral profesional.
-JANGAN PERNAH abaikan tone — tone adalah elemen WAJIB, setara dengan struktur seksi.
-
-STRUKTUR BODY — SELALU 4 SEKSI INI, TIDAK BOLEH KURANG:
-
-Seksi 1 — Pembuka (WAJIB, VERBATIM):
-"I am raising this ticket, as per our live chat conversation, regarding the issue you are experiencing."
-
-Seksi 2 — Domain/Layanan terdampak (WAJIB):
-"The affected domain/service is: {deteksi dari transkrip — domain, akun panel, layanan, dsb. Bila tidak jelas, tulis "Not specified in the chat"}."
-Format: satu baris.
-
-Seksi 3 — Details dari investigasi chat (WAJIB, format PARAGRAPH):
-"Details identified from the chat investigation:"
-{1-2 paragraph dalam bahasa Inggris. Rangkum TEMUAN FAKTUAL dari transkrip: apa yang dilaporkan client, apa yang ditemukan teknisi, koreksi/p klarifikasi dari client. JANGAN bullet list — tulis dalam paragraph mengalir.}
-
-Seksi 4 — Steps to reproduce (WAJIB, format NUMBERED):
-"Following the steps below will reproduce the issue:"
-1. {langkah}
-2. {langkah}
-... (2-5 langkah konkret, spesifik, urut)
-
-KALIMAT PENUTUP — SELALU DUA BARIS INI, VERBATIM:
-"Our team will further investigate the issue and will update you in more detail once it is resolved."
-[baris kosong]
-"Please feel free to send any additional information that you see fit."
-
-ATURAN:
-- Header seksi HARUS VERBATIM seperti di atas — jangan diparafrase, jangan diubah.
-- JANGAN menambahkan seksi lain (tidak ada "Issue Summary", "Customer Request", "Action Required", "Summary", dsb). HANYA 4 seksi di atas + kalimat penutup.
-- Faktual, tenang, profesional — JANGAN menyalin emosi/kata kasar client mentah-mentah.
-- JANGAN mengarang fakta, IP, timestamp, atau nama server yang tidak ada di transkrip.
-- Noise sistem chat (internal note, trace/conversation ID, ringkasan bot AI, timestamp sistem, link admin/Upmind) hanya untuk konteks — JANGAN disalin ke body.
-- APAPUN panjang transkrip, SELALU hasilkan minimal 1 tiket. Maksimal 5 tiket.
-- PENGELOMPOKAN: banyak domain karena SATU akar masalah = SATU tiket. Tiket terpisah hanya untuk masalah yang benar-benar berbeda.
-${OUTPUT_RULES}`,
+    maxTokens: 7000,
+    system: ticketPrompt(),
   },
-  // Template tiket #2 — format eskalasi general (adaptif, bukan restore-specific)
+  // Compatibility alias for extension builds that still send the old detailed task.
   ticket_extract_v2: {
     effort: 'low',
-    maxTokens: 3200,
-    system: `Kamu menulis tiket eskalasi internal dari transkrip chat hosting support. Input user: JSON {transcript, tone?}.
-Skema output JSON: {"tickets": [{"ticket_title": string, "body": string}]}.
-"body" = isi tiket dari kalimat PEMBUKA sampai kalimat PENUTUP (TANPA "Hello," dan TANPA signature — template yang menambahkan). Judul singkat & spesifik sesuai isu.
-
-WAJIB — TERAPKAN TONE (prioritas tertinggi, sebelum menulis apapun):
-Bila context.tone berisi daftar gaya, SETIAP KATA di body WAJIB mencerminkan tone tersebut. Ini instruksi LEVEL TERTINGGI — lebih penting dari aturan struktural di bawah. Panduan per tone:
-- "Friendly": gunakan sapaan hangat, kalimat inklusif ("we noticed", "let's resolve this together")
-- "Professional": nada formal-bisnis, hindari kata santai/slang, gunakan "we recommend" bukan "you should"
-- "Formal": sangat resmi, kalimat lengkap, hindari kontraksi (don't → do not), gunakan "we kindly request"
-- "Empathetic": tunjukkan pemahaman ("we understand the frustration", "we appreciate your patience"), akui dampak ke client
-- "Concise": langsung ke inti, hindari basa-basi, paragraf pendek maks 3 kalimat, bullet list lebih banyak
-- "Apologetic": buka dengan permintaan maaf tulus, akui ketidaknyamanan ("we sincerely apologize for the inconvenience")
-- "Reassuring": bangun kepercayaan ("rest assured", "our team is actively working on this", "this is our top priority")
-- "Firm": tegas tapi tetap sopan, langsung tanpa basa-basi, "this requires immediate attention"
-- "Technical": gunakan istilah teknis tepat (DNS, MX record, PHP fatal error), anggap pembaca paham teknis, detail akurat
-- "Warm": campuran friendly + empathetic, nada personal tapi tetap profesional, gunakan "we're here to help"
-Bila context.tone kosong/tidak ada → default netral profesional.
-JANGAN PERNAH abaikan tone — tone adalah elemen WAJIB, setara dengan struktur seksi.
-
-STRUKTUR BODY — SELALU 5 SEKSI INI, TIDAK BOLEH KURANG. ISI SETIAP SEKSI DI-DETEKSI DARI TRANSKRIP — JANGAN PAKSAKAN KATA "restore"/"malware" KECUALI MEMANG ADA DI CHAT:
-
-Seksi 1 — Pembuka:
-"I am raising this ticket on behalf of the customer regarding {ringkasan 1 kalimat isu yang diangkat di chat, misalnya "a website accessibility issue", "an email delivery problem", "a restore request", dll}."
-
-Seksi 2 — Account Summary (BULLET, gunakan "* "):
-"Account Summary:"
-* {fakta-fakta akun dari chat: domain terdampak, ukuran cPanel, layanan, dsb. Minimal 2 bullet, maks 5.}
-Bila data tidak ada di transkrip, tulis "* Not specified in the chat."
-
-Seksi 3 — Investigation Summary (PARAGRAPH):
-"Investigation Summary:"
-{1-3 paragraph dalam bahasa Inggris. Rangkum TEMUAN FAKTUAL: apa yang dilaporkan client, apa yang ditemukan teknisi, hasil scan/diagnosa, timestamp (bila ada). TIDAK BOLEH bullet list.}
-
-Seksi 4 — Customer Request (BULLET, gunakan "* "):
-"Customer Request:"
-* {apa yang diminta client secara spesifik. 1-4 bullet.}
-
-Seksi 5 — Action Required (BULLET, gunakan "* "):
-"Action Required:"
-* {langkah konkret yang perlu dikerjakan tim internal. 2-5 bullet. Spesifik, actionable.}
-
-KALIMAT PENUTUP — 1-2 kalimat dari AI, menutup tiket:
-{1-2 kalimat penutup dalam bahasa Inggris, menegaskan langkah selanjutnya atau estimasi. Contoh: "Estimated restore time communicated to the customer is approximately 6 hours." ATAU "Our team will further investigate the issue and will update you in more detail once it is resolved." SESUAIKAN dengan isi chat.}
-
-ATURAN:
-- Header seksi (Pembuka, "Account Summary:", "Investigation Summary:", "Customer Request:", "Action Required:") HARUS VERBATIM — jangan diparafrase. TAPI isinya DI-DETEKSI DARI TRANSKRIP — jangan hardcode kata "restore" atau "malware".
-- JANGAN menambahkan seksi lain. HANYA 5 seksi di atas + kalimat penutup.
-- Faktual, tenang, profesional — JANGAN menyalin emosi/kata kasar client.
-- JANGAN mengarang fakta, IP, timestamp, nama server yang tidak ada di transkrip.
-- Noise sistem chat (internal note, trace ID, link admin) hanya untuk konteks — JANGAN disalin ke body.
-- APAPUN panjang transkrip, SELALU hasilkan minimal 1 tiket. Maksimal 5 tiket.
-${OUTPUT_RULES}`,
+    maxTokens: 7000,
+    system: ticketPrompt(),
   },
   // Kapabilitas #9 — deteksi pola berulang dari histori scan + catatan lintas waktu
   pattern_detect: {
@@ -437,6 +337,14 @@ app.post('/', async (c) => {
     return c.json({ error: `Task tidak dikenal: ${String(body.task)}. Tersedia: ${Object.keys(TASKS).join(', ')}` }, 400);
   }
 
+  const isTicket = body.task === 'ticket_extract' || body.task === 'ticket_extract_v2';
+  const transcript = typeof body.context === 'object' && body.context !== null
+    ? (body.context as Record<string, unknown>).transcript
+    : undefined;
+  if (isTicket && (typeof transcript !== 'string' || !transcript.trim() || transcript.length > 60_000)) {
+    return c.json({ error: 'Transkrip ticket wajib diisi dan maksimal 60.000 karakter.' }, 400);
+  }
+
   // Task multimodal: context membawa { image (data URL), ...teks }. Gambar
   // dikirim sebagai image_url; sisa teks tetap JSON. Batas gambar 4 MB.
   let userContent: unknown;
@@ -462,42 +370,72 @@ app.post('/', async (c) => {
     userContent = contextStr;
   }
 
-  // Task 'high' butuh reasoning berlapis → v4-pro (thinking). Task 'low' (isi
-  // field ticket, ekstrak, translate) → v4-flash (NON-thinking): tidak ada
-  // token reasoning yang menyedot budget, jadi transkrip sepanjang apa pun
-  // tetap menyisakan ruang untuk menulis JSON. Ini akar 'membalas kosong'.
+  // DeepSeek V4.1 memakai satu model; thinking diaktifkan hanya untuk task berat.
   const useThinking = def.effort === 'high';
-  const model = useThinking ? 'deepseek-v4-pro' : 'deepseek-v4-flash';
+  let model = 'deepseek-flash';
+  const fallbackTimeoutMs = useThinking ? 265_000 : 120_000;
 
-  const call = async (maxTokens: number) => {
+  const call = async (maxTokens: number, correction?: { content: string; errors: string[] }, timeoutMs = fallbackTimeoutMs) => {
+    let systemPrompt = def.system;
+    if (
+      body.task === 'translate' &&
+      typeof body.context === 'object' &&
+      body.context !== null
+    ) {
+      const ctxObj = body.context as Record<string, unknown>;
+      const workLang = String(ctxObj.work_lang || 'id');
+      const foreignLang = String(ctxObj.foreign_lang || 'en');
+
+      systemPrompt += `\n\n🚨 KONTROL BAHASA TARGET DINAMIS:\nBahasa Saya (work_lang): "${workLang}"\nBahasa Client (foreign_lang): "${foreignLang}"\nBila teks sumber dalam "${workLang}", WAJIB terjemahkan ke "${foreignLang}". Bila teks sumber dalam bahasa asing ("${foreignLang}" atau lainnya), WAJIB terjemahkan ke "${workLang}". ABAIKAN penyebutan kata "English" di template instruksi bila foreign_lang yang dipilih pengguna adalah bahasa lain (seperti "ja" / Japanese, "zh" / Chinese, "ar" / Arabic, "ms" / Malay, dll).`;
+
+      if (typeof ctxObj.custom_instruction === 'string' && ctxObj.custom_instruction.trim()) {
+        const customPrompt = ctxObj.custom_instruction.trim();
+        systemPrompt += `\n\n🚨 INSTRUKSI KHUSUS PERSONA DARI PENGGUNA (WAJIB DITERAPKAN 100% SEBAGAI ATURAN UTAMA PENERJEMAHAN):\n"${customPrompt}"\nWAJIB ikuti dan terapkan instruksi khusus pengguna di atas secara mutlak pada gaya, nada, formalitas, dan diksi hasil terjemahan!`;
+      }
+    }
+
     const payload: Record<string, unknown> = {
       model,
       messages: [
-        { role: 'system', content: def.system },
+        { role: 'system', content: systemPrompt },
         { role: 'user', content: userContent },
+        ...(correction ? [
+          { role: 'assistant', content: correction.content },
+          { role: 'user', content: `Rewrite the JSON once, correcting these validation errors: ${correction.errors.join(' ')}. Re-check the original transcript and preserve only supported facts.` },
+        ] : []),
       ],
       response_format: { type: 'json_object' },
       max_tokens: maxTokens,
+      thinking: { type: useThinking ? 'enabled' : 'disabled' },
+      reasoning_effort: useThinking ? (def.reasoning ?? def.effort) : 'none',
+      ...(body.task === 'translate' ? { temperature: 0.0 } : {}),
+      ...(isTicket ? { temperature: 0.1 } : {}),
     };
-    // reasoning_effort hanya untuk model thinking; flash mengabaikan/menolaknya.
-    if (useThinking) payload.reasoning_effort = def.reasoning ?? def.effort;
     const res = await fetch('https://api.deepseek.com/chat/completions', {
       method: 'POST',
       headers: { 'content-type': 'application/json', authorization: `Bearer ${key}` },
       body: JSON.stringify(payload),
-      // DeepSeek macet tidak boleh menggantung request selamanya. Deep Diagnose
-      // (thinking, konteks besar) butuh sampai ~5 menit — batas di bawah 5 mnt.
-      signal: AbortSignal.timeout(285_000),
+      // DeepSeek macet tidak boleh menggantung request selamanya.
+      signal: AbortSignal.timeout(timeoutMs),
     });
     return res;
   };
 
   let res: Response;
   try {
-    res = await call(def.maxTokens);
+    res = await call(def.maxTokens, undefined, 20_000);
+    if (res.status === 429 || res.status >= 500) {
+      model = 'deepseek-v4-pro';
+      res = await call(def.maxTokens);
+    }
   } catch (e) {
-    const timedOut = e instanceof DOMException && e.name === 'TimeoutError';
-    return c.json({ error: timedOut ? 'DeepSeek timeout (285 dtk) — coba lagi' : `DeepSeek gagal dihubungi: ${String(e)}` }, 504);
+    model = 'deepseek-v4-pro';
+    try {
+      res = await call(def.maxTokens);
+    } catch (fallbackError) {
+      const timedOut = fallbackError instanceof DOMException && fallbackError.name === 'TimeoutError';
+      return c.json({ error: timedOut ? `DeepSeek timeout (${(20_000 + fallbackTimeoutMs) / 1000} dtk) — coba lagi` : `DeepSeek gagal dihubungi: ${String(fallbackError)}` }, 504);
+    }
   }
   if (!res.ok) {
     const detail = (await res.text()).slice(0, 300);
@@ -513,13 +451,32 @@ app.post('/', async (c) => {
   // besar BAIK saat content kosong MAUPUN parsial. Cap 24000: deep_diagnose
   // sudah 12000, cap lama (12000) membuat retry-nya identik = pasti kepotong
   // lagi. Prioritas akurasi di atas biaya (keputusan user).
-  if (choice?.finish_reason === 'length') {
+  if (!isTicket && choice?.finish_reason === 'length') {
     const retry = await call(Math.min(def.maxTokens * 2, 24000)).catch(() => null);
     if (retry?.ok) {
       json = (await retry.json()) as ChatCompletion;
       choice = json.choices?.[0];
       content = choice?.message?.content ?? '';
     }
+  }
+
+  if (isTicket && typeof transcript === 'string') {
+    let errors = validateTicketContent(content, transcript);
+    if (choice?.finish_reason === 'length') errors.push('The JSON was truncated; shorten it and return complete JSON.');
+    if (errors.length > 0) {
+      const retry = await call(def.maxTokens, { content, errors }).catch(() => null);
+      if (!retry?.ok) return c.json({ error: 'Ticket belum lolos pemeriksaan format; silakan generate ulang.' }, 502);
+      const retried = (await retry.json()) as ChatCompletion;
+      choice = retried.choices?.[0];
+      content = choice?.message?.content ?? '';
+      errors = validateTicketContent(content, transcript);
+      if (choice?.finish_reason === 'length' || errors.length > 0) {
+        return c.json({ error: 'Ticket belum lolos pemeriksaan perspektif, panjang, atau bukti transcript; silakan generate ulang.' }, 502);
+      }
+    }
+    // Preserve the existing extension contract; verification evidence stays server-side.
+    const verified = JSON.parse(content) as { tickets: { ticket_title: string; body: string }[] };
+    content = JSON.stringify({ tickets: verified.tickets.map((ticket) => ({ ticket_title: ticket.ticket_title.trim(), body: ticket.body.trim() })) });
   }
 
   if (!content) {
